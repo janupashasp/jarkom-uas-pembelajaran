@@ -1,4 +1,4 @@
-// Konten Lengkap Modul 11, Modul 12, dan Modul 13 (100% Cakupan PPT + Modul Ringkasan)
+// Konten Lengkap Modul 11, Modul 12, dan Modul 13 (100% Cakupan PPT + Modul Ringkasan, Format Poin-Poin Ringkas)
 window.JARKOM_MODULES_2 = [
   {
     id: 'm11',
@@ -6,13 +6,19 @@ window.JARKOM_MODULES_2 = [
     title: 'Inter and Intra AS Routing: OSPF Hierarkis & Protokol BGP',
     duration: '35 menit',
     quizRefs: ['Soal 5', 'Soal 6', 'Soal 10', 'Soal 11'],
+    docs: {
+      ppt: 'assets/docs/modul-11-ppt.pdf',
+      pptLabel: '11. Inter and Intra AS Routing.pdf (24 Slide PPT Dosen)',
+      summary: 'assets/docs/modul-11-ringkasan.pdf',
+      summaryLabel: 'Modul 11: Inter & Intra AS Routing (Ringkasan PDF)'
+    },
     metrics: [
       { label: 'OSPF Protocol', value: 'Intra-AS', desc: 'Link-State Dijkstra dalam 1 AS' },
       { label: 'BGP Protocol', value: 'Inter-AS', desc: 'Path-Vector antar ISP Global' },
       { label: 'Loop Prevention', value: 'AS-PATH', desc: 'Daftar AS yang dilewati' },
       { label: 'Routing Efficiency', value: 'Hot Potato', desc: 'Pilih Gateway Keluar Terdekat' }
     ],
-    intro: 'Algoritma Dijkstra dan Bellman-Ford di Modul 10 masih menganggap seluruh router di dunia rata dan seragam. Nyatanya Internet punya miliaran tujuan dan dikelola ribuan perusahaan ISP yang saling bersaing secara bisnis. Modul 11 membedah pembagian Internet menjadi Autonomous System (AS), cara kerja OSPF di dalam satu AS, hingga aturan seleksi rute dan kebijakan bisnis BGP antar-AS.',
+    intro: 'Internet membagi miliaran tujuan dan ribuan pengelola ISP independen ke dalam Autonomous System (AS). Modul 11 membedah OSPF di dalam satu AS serta seleksi rute dan kebijakan bisnis BGP antar-AS.',
     subtopics: [
       {
         id: 'm11-1',
@@ -34,8 +40,12 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Mengapa kita tidak menjalankan algoritma Dijkstra saja secara datar di seluruh router di Bumi? Ada dua kendala besar yang membuat pendekatan datar (<em>flat routing</em>) mustahil diterapkan. Pertama adalah masalah <strong>Skala (Scale)</strong>: dengan miliaran alamat tujuan di Internet, tabel routing akan meledak melampaui memori router dan pertukaran pesan pembaruan antar-router akan membanjiri seluruh kapasitas kabel. Kedua adalah masalah <strong>Otonomi Administratif (Administrative Autonomy)</strong>: Internet adalah "jaringan dari jaringan" yang dimiliki ribuan perusahaan, kampus, dan ISP independen; setiap pengelola ingin bebas memilih protokol internalnya dan menyembunyikan struktur jaringannya dari pihak luar.</p>
-  <p>Solusinya adalah mengelompokkan router ke dalam kawasan administratif independen bernama <strong>Autonomous System (AS)</strong> atau <em>domain</em>. Dari pemisahan ini lahir dua tingkatan perutean. <strong>Intra-AS Routing (Interior Gateway Protocol / IGP)</strong> mengatur rute di antara router-router di dalam satu AS yang sama; seluruh router di satu AS wajib menjalankan protokol intra-AS yang seragam dengan fokus utama pada kecepatan dan kinerja. Sementara itu, <strong>Inter-AS Routing (Exterior Gateway Protocol / EGP)</strong> mengatur rute antar-AS melalui <strong>gateway router</strong> (router di tepi AS yang memiliki sambungan fisik ke router milik AS tetangga) dengan fokus utama pada kebijakan bisnis (<em>policy</em>).</p>
+  <p>Pendekatan <em>flat routing</em> (satu tabel datar untuk seluruh router di dunia) mustahil diterapkan karena dua kendala utama:</p>
+  <ul>
+    <li><strong>Skala (Scale):</strong> Dengan miliaran alamat tujuan, tabel routing akan meledak melampaui memori router dan pesan pembaruan membanjiri kapasitas kabel.</li>
+    <li><strong>Otonomi Administratif (Administrative Autonomy):</strong> Internet terdiri atas ribuan perusahaan, kampus, dan ISP independen yang bebas memilih protokol internal serta menyembunyikan struktur jaringannya dari pihak luar.</li>
+    <li><strong>Solusi Autonomous System (AS):</strong> Router dikelompokkan ke dalam domain administratif independen (AS), melahirkan <strong>Intra-AS Routing (IGP)</strong> untuk rute internal satu AS dan <strong>Inter-AS Routing (EGP)</strong> antar-AS melalui <em>gateway router</em> di tepi AS.</li>
+  </ul>
 </div>
 <div class="table-wrap">
   <table>
@@ -43,8 +53,8 @@ window.JARKOM_MODULES_2 = [
       <tr><th>Kategori Routing</th><th>Ruang Lingkup</th><th>Fokus Utama</th><th>Protokol Standar</th></tr>
     </thead>
     <tbody>
-      <tr><td><strong>Intra-AS Routing (Intra-Domain)</strong></td><td>Routing di dalam satu domain administratif tunggal.</td><td>Performa tinggi, latensi terendah, penggunaan bandwidth optimal.</td><td>OSPF, RIP, EIGRP, IS-IS</td></tr>
-      <tr><td><strong>Inter-AS Routing (Inter-Domain)</strong></td><td>Routing antar domain administratif ISP yang berbeda secara global.</td><td>Kebijakan bisnis (Policy-Based), kedaulatan politik, skalabilitas.</td><td>BGP (Border Gateway Protocol v4)</td></tr>
+      <tr><td><strong>Intra-AS Routing (Intra-Domain)</strong></td><td>Routing di dalam satu domain administratif tunggal (semua router wajib menjalankan protokol sama).</td><td>Performa tinggi, latensi terendah, penggunaan bandwidth optimal.</td><td>OSPF, RIP, EIGRP, IS-IS</td></tr>
+      <tr><td><strong>Inter-AS Routing (Inter-Domain)</strong></td><td>Routing antar domain administratif ISP yang berbeda secara global lewat gateway router.</td><td>Kebijakan bisnis (Policy-Based), kedaulatan politik, skalabilitas.</td><td>BGP (Border Gateway Protocol v4)</td></tr>
     </tbody>
   </table>
 </div>
@@ -64,9 +74,19 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Tiga protokol intra-AS yang paling terkenal dalam sejarah Internet adalah <strong>RIP (RFC 1723)</strong> yang berbasis Distance-Vector klasik (bertukar vektor setiap 30 detik), <strong>EIGRP (RFC 7868)</strong> yang juga berbasis Distance-Vector (dahulu milik eksklusif Cisco sebelum dibuka pada 2013), serta <strong>OSPF (Open Shortest Path First, RFC 2328)</strong> beserta saudaranya <strong>IS-IS</strong> (standar ISO) yang menggunakan algoritma Link-State.</p>
-  <p>Sesuai namanya, OSPF bersifat terbuka (<em>open</em>) dan mengirimkan pesan <em>Link-State Advertisement (LSA)</em> langsung di atas datagram IP menggunakan <strong>nomor protokol IP 89</strong> (tanpa melewati TCP maupun UDP). Setiap router membanjiri seluruh AS dengan LSA sehingga memegang peta lengkap dan menjalankan Dijkstra untuk membangun tabel penerusan. Operator bebas mengatur bobot biaya tautan berdasarkan <em>bandwidth</em> atau <em>delay</em>, mengaktifkan penyeimbangan beban pada beberapa jalur berbiaya sama (<strong>Equal-Cost Multi-Path / ECMP</strong>), serta menjaga keamanan menggunakan autentikasi seluruh pesan OSPF agar tidak disusupi paket palsu.</p>
-  <p>Untuk organisasi atau ISP yang sangat besar, menyiarkan LSA ke ribuan router sekaligus tetap memberatkan jaringan. Oleh karena itu diterapkan <strong>Hierarchical OSPF</strong> dua tingkat yang memisahkan <strong>Local Areas</strong> (area cabang yang mengisolasi penyebaran LSA hanya di dalam area lokal masing-masing) dan satu <strong>Backbone Area (Area 0)</strong> sebagai tulang punggung utama penghubung antar-area. Di dalamnya terdapat empat peran router: <em>Internal/Local Routers</em> yang menghitung rute di dalam areanya saja, <strong>Area Border Routers (ABR)</strong> yang berdiri di perbatasan untuk meringkas jarak tujuan areanya lalu mengiklankannya ke Backbone Area 0, <em>Backbone Routers</em> yang menjalankan OSPF terbatas di Area 0, dan <strong>AS Boundary Routers (ASBR)</strong> di tepi AS yang menghubungkan domain OSPF ke domain luar (BGP).</p>
+  <ul>
+    <li><strong>RIP (RFC 1723) &amp; EIGRP (RFC 7868):</strong> Keduanya berbasis <em>Distance-Vector</em>. RIP bertukar vektor jarak setiap 30 detik, sedangkan EIGRP dahulu eksklusif Cisco sebelum dibuka pada 2013.</li>
+    <li><strong>OSPF (Open Shortest Path First, RFC 2328) &amp; IS-IS:</strong> Berbasis algoritma <em>Link-State</em>. OSPF mengirim pesan <em>Link-State Advertisement (LSA)</em> langsung di atas datagram IP menggunakan <strong>nomor protokol IP 89</strong> (tanpa TCP/UDP).</li>
+    <li><strong>Fitur Lanjutan OSPF:</strong> Operator bebas menyetel bobot tautan (misalnya berbasis bandwidth atau delay), mengaktifkan penyeimbangan beban <strong>Equal-Cost Multi-Path (ECMP)</strong>, serta mengamankan seluruh pesan OSPF dengan autentikasi agar tidak disusupi paket palsu.</li>
+    <li><strong>Two-Level Hierarchical OSPF:</strong> Jaringan sangat besar dibagi menjadi <strong>Local Areas</strong> (mengisolasi penyebaran LSA di dalam masing-masing area) dan satu <strong>Backbone Area (Area 0)</strong> dengan empat peran router:
+      <ol>
+        <li><em>Internal/Local Routers:</em> Menghitung rute hanya di dalam area lokalnya.</li>
+        <li><strong>Area Border Routers (ABR):</strong> Berdiri di perbatasan untuk meringkas jarak tujuan areanya lalu mengiklankannya ke Area 0.</li>
+        <li><em>Backbone Routers:</em> Menjalankan OSPF terbatas di dalam Area 0.</li>
+        <li><strong>AS Boundary Routers (ASBR):</strong> Berdiri di tepi AS untuk menghubungkan domain OSPF ke domain luar (BGP).</li>
+      </ol>
+    </li>
+  </ul>
 </div>
 `
       },
@@ -84,8 +104,19 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Jika OSPF mengurus jalanan di dalam satu kota, maka <strong>BGP (Border Gateway Protocol)</strong> adalah sistem jalan tol antar-negara yang sering dijuluki sebagai <em>"perekat Internet"</em>. BGP menggunakan algoritma <strong>Path Vector</strong> dan berjalan melalui koneksi <strong>TCP port 179</strong> yang bersifat semi-permanen untuk bertukar pesan pengiklanan keterjangkauan prefiks subnet (<em>"Aku di sini, aku bisa menjangkau prefiks ini lewat jalur AS sekian"</em>).</p>
-  <p>Di dalam arsitektur BGP terdapat dua jenis sesi yang wajib dibedakan fungsinya. <strong>eBGP (External BGP)</strong> adalah sesi pertukaran informasi keterjangkauan prefiks secara langsung antara dua router <em>gateway</em> milik dua AS yang berbeda. Setelah sebuah <em>gateway</em> menerima rute eksternal lewat eBGP dan menerimanya berdasarkan kebijakan, informasi tersebut harus disebarkan ke seluruh router internal di dalam AS-nya sendiri melalui sesi logis <strong>iBGP (Internal BGP)</strong>. Oleh karena itu, setiap router <em>gateway</em> menjalankan eBGP sekaligus iBGP. Dalam standar RFC 4271, komunikasi antar-peer BGP di atas koneksi TCP memakai empat jenis pesan baku: <strong>OPEN</strong> (membuka koneksi TCP ke <em>peer</em> dan mengautentikasi identitas BGP), <strong>UPDATE</strong> (mengiklankan jalur rute baru atau menarik kembali/<em>withdraw</em> rute lama yang tidak lagi berlaku), <strong>KEEPALIVE</strong> (menjaga sesi tetap hidup saat tidak ada pembaruan sekaligus mengonfirmasi pesan OPEN), dan <strong>NOTIFICATION</strong> (melaporkan galat pada pesan sebelumnya sekaligus menutup koneksi).</p>
+  <ul>
+    <li><strong>Peran &amp; Mekanisme BGP:</strong> Dijuluki <em>"perekat Internet"</em>, BGP menggunakan algoritma <strong>Path Vector</strong> di atas koneksi semi-permanen <strong>TCP port 179</strong> untuk mengiklankan keterjangkauan prefiks subnet.</li>
+    <li><strong>eBGP (External BGP):</strong> Sesi pertukaran informasi keterjangkauan prefiks secara langsung antara dua router <em>gateway</em> milik dua AS yang berbeda.</li>
+    <li><strong>iBGP (Internal BGP):</strong> Sesi logis di dalam satu AS yang digunakan <em>gateway</em> untuk menyebarkan rute eksternal hasil eBGP ke seluruh router internal di AS-nya sendiri (setiap <em>gateway</em> menjalankan eBGP dan iBGP sekaligus).</li>
+    <li><strong>Empat Pesan Baku BGP (RFC 4271):</strong>
+      <ul>
+        <li><code>OPEN</code>: Membuka koneksi TCP ke <em>peer</em> dan mengautentikasi identitas pengirim BGP.</li>
+        <li><code>UPDATE</code>: Mengiklankan jalur rute baru atau menarik kembali (<em>withdraw</em>) rute lama.</li>
+        <li><code>KEEPALIVE</code>: Menjaga sesi tetap hidup saat tidak ada pembaruan sekaligus mengonfirmasi pesan <code>OPEN</code>.</li>
+        <li><code>NOTIFICATION</code>: Melaporkan galat pada pesan sebelumnya sekaligus menutup koneksi.</li>
+      </ul>
+    </li>
+  </ul>
 </div>
 `
       },
@@ -109,18 +140,32 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Sebuah pesan iklan BGP (<code>UPDATE</code>) tidak hanya berisi prefiks tujuan, tetapi juga ditempeli atribut rute yang menjadi penentu keputusan. Dua atribut inti yang selalu dibawa adalah <strong>AS-PATH</strong> (daftar nomor AS yang telah dilintasi iklan tersebut, misalnya <code>[AS1, AS4, AS3, X]</code>, yang sekaligus dipakai untuk mendeteksi dan mencegah <em>routing loop</em> antar-AS apabila sebuah AS melihat nomornya sendiri sudah ada di daftar) dan <strong>NEXT-HOP</strong> (alamat IP spesifik dari interface router <em>gateway</em> pintu masuk menuju AS berikutnya).</p>
-  <p>Bagaimana seorang router internal (misalnya router <code>1d</code>) akhirnya tahu harus melempar paket menuju prefiks eksternal <code>X</code> ke port kabel mana? Di sinilah BGP dan OSPF berkolaborasi. Pertama, lewat iBGP, router <code>1d</code> mendapat informasi bahwa jalur menuju <code>X</code> harus melewati router <em>gateway</em> <code>1c</code> (<code>NEXT-HOP</code>). Kedua, router <code>1d</code> mengecek tabel OSPF internalnya untuk mengetahui port keluar tercepat menuju <code>1c</code> (misalnya <em>interface 1</em>). Terakhir, ia menuliskan entri di <em>forwarding table</em> lokalnya: tujuan <code>X</code> keluar lewat <em>interface 1</em>.</p>
-  <p>Apabila sebuah router menerima lebih dari satu iklan rute menuju prefiks tujuan yang sama (seperti skenario Soal Kuis 5 dan 10), router BGP tidak pernah membagi beban secara otomatis atau menebak jarak geografis, melainkan menjalankan <strong>urutan seleksi rute BGP secara bertingkat</strong>:</p>
-  <ol>
-    <li><strong>LOCAL-PREF (Local Preference) Tertinggi:</strong> Rute dengan nilai atribut <em>local preference</em> paling tinggi selalu menang mutlak karena mencerminkan kebijakan administratif atau kontrak bisnis pemilik jaringan.</li>
-    <li><strong>Panjang AS-PATH Terpendek:</strong> Jika nilai <em>LOCAL-PREF</em> seri, router memilih rute yang melintasi jumlah Autonomous System paling sedikit (seperti pada <strong>Soal Kuis 5</strong>: <code>[AS3, X]</code> lewat <code>2c</code> mengalahkan <code>[AS1, AS4, AS3, X]</code> lewat <code>2a</code> walaupun biaya OSPF ke <code>2a</code> lebih murah!).</li>
-    <li><strong>NEXT-HOP Terdekat Menurut OSPF (Hot Potato Routing):</strong> Baru ketika <em>LOCAL-PREF</em> dan panjang <em>AS-PATH</em> (serta atribut lain di atasnya seperti ORIGIN dan MED) sama persis, router internal menerapkan <strong>Hot Potato Routing</strong>. Prinsipnya seperti memegang kentang panas: router ingin sesegera mungkin membuang paket keluar dari jaringan AS-nya sendiri lewat <em>gateway</em> dengan biaya OSPF internal paling kecil (misal memilih <code>2a</code> berbiaya <code>180</code> daripada <code>2c</code> berbiaya <code>250</code>), tanpa mempedulikan biaya hop di luar AS-nya.</li>
-    <li><strong>Kriteria Tambahan (Tie-Breaker):</strong> Jika masih seri, pemilihan diteruskan ke kriteria penentu akhir seperti BGP Identifier atau alamat IP terendah.</li>
-  </ol>
+  <ul>
+    <li><strong>Atribut Inti Pesan UPDATE:</strong>
+      <ul>
+        <li><code>AS-PATH</code>: Daftar nomor AS yang dilintasi iklan (misal <code>[AS1, AS4, AS3, X]</code>), sekaligus berfungsi mencegah <em>routing loop</em> antar-AS (iklan ditolak jika nomor AS sendiri sudah ada di daftar).</li>
+        <li><code>NEXT-HOP</code>: Alamat IP spesifik interface router <em>gateway</em> pintu masuk menuju AS berikutnya.</li>
+      </ul>
+    </li>
+    <li><strong>Kolaborasi iBGP + OSPF Mengisi Forwarding Table (contoh router <code>1d</code> ke prefiks <code>X</code>):</strong>
+      <ol>
+        <li>Melalui <strong>iBGP</strong>, router <code>1d</code> tahu rute menuju <code>X</code> harus melewati <em>gateway</em> <code>1c</code> (<code>NEXT-HOP</code>).</li>
+        <li>Melalui <strong>OSPF</strong>, router <code>1d</code> mengecek tabel intra-AS untuk menemukan port keluar tercepat menuju <code>1c</code> (misal <em>interface 1</em>).</li>
+        <li>Router <code>1d</code> menulis entri di <em>forwarding table</em>: tujuan <code>X</code> keluar lewat <em>interface 1</em>.</li>
+      </ol>
+    </li>
+    <li><strong>Urutan Seleksi Rute BGP Bertingkat (Soal Kuis 5 &amp; 10):</strong> Router BGP tidak membagi beban otomatis atau menebak jarak geografis, melainkan mengevaluasi empat tingkat prioritas secara berurutan:
+      <ol>
+        <li><strong>LOCAL-PREF (Local Preference) Tertinggi:</strong> Menang mutlak karena mencerminkan kebijakan administratif atau kontrak bisnis pemilik jaringan.</li>
+        <li><strong>Panjang AS-PATH Terpendek:</strong> Jika <code>LOCAL-PREF</code> seri, pilih jumlah AS paling sedikit (pada <strong>Soal Kuis 5</strong>: <code>[AS3, X]</code> via <code>2c</code> mengalahkan <code>[AS1, AS4, AS3, X]</code> via <code>2a</code> meski biaya OSPF ke <code>2a</code> lebih murah).</li>
+        <li><strong>NEXT-HOP Terdekat Menurut OSPF (Hot Potato Routing):</strong> Jika <code>LOCAL-PREF</code>, panjang <code>AS-PATH</code>, <code>ORIGIN</code>, dan <code>MED</code> sama persis, pilih <em>gateway</em> dengan biaya OSPF internal terkecil (misal <code>2a</code> berbiaya <code>180</code> dibanding <code>2c</code> berbiaya <code>250</code>).</li>
+        <li><strong>Kriteria Tambahan (Tie-Breaker):</strong> Jika masih seri, pilih BGP Identifier atau alamat IP terendah.</li>
+      </ol>
+    </li>
+  </ul>
   <div class="callout-box">
     <span class="callout-title">Mekanisme &amp; Prinsip Hot Potato Routing</span>
-    <p>Router lokal memilih gateway keluar BGP yang memiliki biaya intra-domain OSPF paling murah dari posisinya, tanpa memedulikan berapa banyak lompatan AS yang harus ditempuh di luar jaringan. Tujuannya adalah melempar paket keluar dari AS lokal secepat mungkin (seperti memegang kentang panas), dan prinsip ini hanya berlaku ketika atribut di atasnya (LOCAL-PREF dan panjang AS-PATH) bernilai sama.</p>
+    <p>Router lokal memilih gateway keluar BGP yang memiliki biaya intra-domain OSPF paling murah dari posisinya, tanpa memedulikan lompatan AS di luar jaringan. Tujuannya melempar paket keluar dari AS lokal secepat mungkin (seperti memegang kentang panas), dan prinsip ini hanya berlaku ketika atribut di atasnya (LOCAL-PREF, panjang AS-PATH, ORIGIN, MED) bernilai sama.</p>
   </div>
 </div>
 <div id="sim-bgp-mount"></div>
@@ -140,13 +185,27 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Di dunia nyata, koneksi BGP bukan sekadar masalah kabel tersambung, melainkan masalah uang dan kontrak bisnis. Sebuah ISP memperoleh pendapatan dari para pelanggannya (<em>customer networks</em>), sementara hubungan dengan ISP lain yang setara (<em>peering</em>) umumnya dilakukan secara timbal balik tanpa biaya transit untuk saling mengakses pelanggan masing-masing. Oleh sebab itu, berlaku aturan emas kebijakan ekonomi BGP: sebuah ISP hanya bersedia menyalurkan lalu lintas dari atau menuju jaringan pelanggannya, dan <strong>tidak mau menjadi jaringan transit gratis</strong> bagi lalu lintas antara dua <em>peer</em> maupun dua <em>provider</em>.</p>
-  <p>Bagaimana aturan bisnis ini ditegakkan secara teknis di router? Melalui konfigurasi <strong>Import Policy</strong> dan <strong>Export Policy</strong> pada sesi eBGP di router <em>gateway</em>. Seperti pada kasus ISP <code>A, B, C</code> di Slide 11.21 (dan skenario <strong>Soal Kuis 6 &amp; 11</strong> antara AS1, AS2, AS3), saat gateway AS2 menerima rute <code>[AS3, X]</code> dari <em>peer</em>-nya AS3, AS2 boleh mengimpor rute itu untuk kebutuhan internal dan pelanggannya, tetapi pada <strong>export policy</strong> menuju <em>peer</em> lain (AS1), AS2 hanya mengizinkan ekspor rute internal AS2 sendiri serta rute milik para <em>customer</em>-nya sambil memblokir rute yang dipelajari dari sesama <em>peer</em>. Pola yang sama berlaku bagi pelanggan <em>dual-homed</em> (<code>x</code> yang terhubung ke dua penyedia <code>B</code> dan <code>C</code> pada Slide 11.22): agar <code>x</code> tidak dipakai sebagai jembatan transit antara pelanggan <code>B</code> dan <code>C</code>, <code>x</code> cukup menahan iklan rute milik <code>C</code> agar tidak dikirim ke <code>B</code>.</p>
-  <p>Sebagai penutup modul ini, ingatlah tiga alasan mendasar mengapa protokol Intra-AS dan Inter-AS sengaja dibedakan: dari sisi <strong>Policy</strong> (kebijakan), perutean antar-AS amat ketat mengendalikan siapa yang boleh lewat, sedangkan di dalam satu AS pemiliknya tunggal sehingga kebijakan bukan masalah utama; dari sisi <strong>Scale</strong>, pemisahan hierarkis menekan ukuran tabel dan pesan pembaruan; dan dari sisi <strong>Performance</strong>, protokol intra-AS bebas mengoptimalkan kecepatan jalur terpendek, sedangkan protokol inter-AS sering mengorbankan jarak terpendek demi tunduk pada kebijakan bisnis.</p>
+  <ul>
+    <li><strong>Aturan Ekonomi Bisnis BGP:</strong> ISP mendapat uang dari pelanggan (<em>customer</em>), sedangkan hubungan sesama ISP setara (<em>peering</em>) bebas biaya transit. Karena itu, ISP tidak mau menjadi jaringan transit gratis bagi trafik antara dua <em>peer</em> atau dua <em>provider</em>.</li>
+    <li><strong>Penegakan Import &amp; Export Policy (Soal Kuis 6 &amp; 11):</strong>
+      <ul>
+        <li>Saat <em>gateway</em> AS2 menerima rute <code>[AS3, X]</code> dari <em>peer</em> AS3, AS2 mengimpornya untuk internal dan pelanggannya.</li>
+        <li>Pada <strong>export policy</strong> menuju <em>peer</em> lain (AS1), AS2 hanya mengekspor rute internal AS2 serta rute milik <em>customer</em>-nya, sambil memblokir rute yang berasal dari sesama <em>peer</em>.</li>
+        <li>Pola yang sama berlaku bagi pelanggan <em>dual-homed</em> (<code>x</code> terhubung ke penyedia <code>B</code> dan <code>C</code> pada Slide 11.22): <code>x</code> menahan iklan rute <code>C</code> agar tidak dikirim ke <code>B</code>.</li>
+      </ul>
+    </li>
+    <li><strong>3 Alasan Pemisahan Intra-AS vs Inter-AS:</strong>
+      <ul>
+        <li><em>Policy:</em> Antar-AS dikendalikan ketat oleh kebijakan bisnis; di dalam satu AS pemiliknya tunggal sehingga kebijakan tidak menjadi kendala utama.</li>
+        <li><em>Scale:</em> Pemisahan hierarkis menekan ukuran tabel routing dan trafik pembaruan.</li>
+        <li><em>Performance:</em> Intra-AS mengoptimalkan jalur tercepat, sedangkan Inter-AS sering mengorbankan jalur terpendek demi tunduk pada kebijakan bisnis.</li>
+      </ul>
+    </li>
+  </ul>
 </div>
 <div class="takeaway-box">
   <p class="takeaway-title">Inti Siap Ujian Modul 11</p>
-  <p>Hafal mati urutan seleksi rute BGP: 1) LOCAL-PREF tertinggi, 2) AS-PATH terpendek, 3) Hot Potato Routing (biaya OSPF ke NEXT-HOP terkecil), 4) BGP ID terendah. Pahami juga kolaborasi iBGP+OSPF serta cara export policy menolak ekspor rute peer-ke-peer.</p>
+  <p>Hafal mati urutan seleksi rute BGP: 1) LOCAL-PREF tertinggi, 2) AS-PATH terpendek, 3) Hot Potato Routing (biaya OSPF ke NEXT-HOP terkecil), 4) BGP ID terendah. Pahami juga kolaborasi iBGP+OSPF serta export policy yang menolak ekspor rute peer-ke-peer.</p>
 </div>
 `
       }
@@ -158,13 +217,19 @@ window.JARKOM_MODULES_2 = [
     title: 'SDN Control Plane, Diagnostik ICMP/Traceroute, & Manajemen Jaringan',
     duration: '30 menit',
     quizRefs: ['Fondasi SDN Soal 1', 'Ujian Uraian Wajib'],
+    docs: {
+      ppt: 'assets/docs/modul-12-ppt.pdf',
+      pptLabel: '12. SDN, ICMP, Network Management.pdf (42 Slide PPT Dosen)',
+      summary: 'assets/docs/modul-12-ringkasan.pdf',
+      summaryLabel: 'Modul 12: SDN, ICMP, & Network Management (Ringkasan PDF)'
+    },
     metrics: [
       { label: 'SDN Architecture', value: 'Centralized', desc: 'Pemisahan Logika & Hardware' },
       { label: 'Southbound API', value: 'OpenFlow', desc: 'Match-plus-Action Tables' },
       { label: 'ICMP Error Code', value: 'Type 11 & 3', desc: 'Pondasi Alat Traceroute' },
       { label: 'Modern Config', value: 'NETCONF/YANG', desc: 'Atomic Commits via XML RPC' }
     ],
-    intro: 'Sampai Modul 11, kita melihat Control Plane yang tersebar di dalam masing-masing router. Modul 12 membawa kamu ke arsitektur modern Software-Defined Networking (SDN) yang memindahkan otak jaringan ke controller terpusat, lalu mempelajari alat detektif ICMP/Traceroute untuk melacak kerusakan jalur, serta membandingkan protokol pengelola jaringan SNMP dan NETCONF/YANG.',
+    intro: 'Modul 12 membawa kamu ke arsitektur modern Software-Defined Networking (SDN) yang memindahkan otak jaringan ke controller terpusat, alat diagnostik ICMP/Traceroute, serta protokol manajemen SNMP dan NETCONF/YANG.',
     subtopics: [
       {
         id: 'm12-1',
@@ -180,8 +245,17 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Selama puluhan tahun, router dan perangkat <em>middlebox</em> Internet dibuat seperti komputer <em>mainframe</em> kuno: perangkat keras <em>switching</em>, sistem operasi tertutup (seperti Cisco IOS), dan implementasi protokol standar (OSPF, BGP) disatukan secara vertikal di dalam kotak yang sama sehingga inovasi lambat dan kesalahan konfigurasi mudah terjadi. Mulai sekitar tahun 2005, lahir gerakan <strong>Software-Defined Networking (SDN)</strong> yang mereplikasi revolusi komputer PC: memisahkan perangkat keras <em>data plane</em> terbuka dari perangkat lunak <em>control plane</em> (sistem operasi jaringan terpusat secara logis) dan aplikasi pengendali jaringan pihak ketiga melalui antarmuka terbuka yang terstandarisasi.</p>
-  <p>Mengapa kontrol terpusat SDN begitu dibutuhkan untuk rekayasa lalu lintas (<strong>Traffic Engineering</strong>)? Perhatikan tiga skenario yang membuat protokol routing tradisional seperti OSPF kewalahan pada graf Slide 12.7 sampai 12.9. Pertama, apabila operator ingin mengarahkan lalu lintas dari <code>u</code> ke <code>z</code> melewati jalur atas <code>u-v-w-z</code> alih-alih jalur termurah <code>u-x-y-z</code>, satu-satunya tombol pengatur pada perutean tradisional hanyalah mengubah bobot link, yang berisiko merusak rute terpendek milik router lain. Kedua, apabila operator ingin membagi beban (<em>load balancing</em>) trafik <code>u-to-z</code> sebagian lewat jalur atas dan sebagian lewat jalur bawah yang total biayanya tidak sama, algoritma rute terpendek tradisional tidak sanggup melakukannya. Ketiga, apabila router <code>w</code> ingin merutekan paket berwarna biru (dari sumber A) dan paket berwarna merah (dari sumber B) yang sama-sama menuju <code>z</code> melalui dua jalur berbeda, penerusan berbasis IP tujuan tradisional mustahil membedakannya. Dengan <em>generalized forwarding</em> dan SDN, ketiga skenario tersebut dapat diprogram secara presisi.</p>
+  <ul>
+    <li><strong>Revolusi Mainframe ke PC (SDN, mulai ~2005):</strong> Router tradisional menyatukan perangkat keras <em>switching</em>, OS tertutup (seperti Cisco IOS), dan protokol standar secara vertikal. SDN memisahkan perangkat keras <em>data plane</em> terbuka dari perangkat lunak <em>control plane</em> (Network OS terpusat secara logis) dan aplikasi pengendali pihak ketiga melalui antarmuka standar terbuka.</li>
+    <li><strong>3 Keterbatasan Traffic Engineering pada Routing Tradisional (Slide 12.7-12.9):</strong>
+      <ol>
+        <li><strong>Mengubah Bobot Link Berisiko:</strong> Memaksa trafik <code>u-to-z</code> lewat jalur atas <code>u-v-w-z</code> alih-alih jalur termurah <code>u-x-y-z</code> hanya bisa dilakukan dengan mengubah bobot angka tautan, yang berisiko merusak rute terpendek router lain.</li>
+        <li><strong>Gagal Load Balancing Lintas Jalur Tak Sama Biaya:</strong> Algoritma rute terpendek tidak sanggup membagi sebagian trafik <code>u-to-z</code> lewat jalur atas dan sebagian lewat jalur bawah bila total biayanya berbeda.</li>
+        <li><strong>Buta terhadap Alamat Sumber:</strong> Router <code>w</code> tidak bisa membedakan paket dari sumber A (biru) dan sumber B (merah) yang sama-sama menuju <code>z</code> untuk dilewatkan ke jalur berbeda, karena penerusan tradisional hanya melihat IP tujuan.</li>
+      </ol>
+    </li>
+    <li><strong>Solusi SDN:</strong> <em>Generalized forwarding</em> memungkinkan ketiga skenario tersebut diprogram secara presisi dari controller terpusat.</li>
+  </ul>
 </div>
 `
       },
@@ -217,19 +291,32 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Arsitektur SDN dibangun di atas empat pilar: penerusan berbasis aliran umum (<em>generalized flow-based forwarding</em>), pemisahan tegas <em>control plane</em> dan <em>data plane</em>, pemindahan fungsi kontrol ke luar perangkat <em>switch</em>, serta aplikasi kontrol yang dapat diprogram secara bebas. Susunan ini terbagi menjadi tiga lapisan utama yang dijembatani dua antarmuka pemrograman:</p>
-  <p>Di lapisan paling bawah berdiri <strong>Data-Plane Switches</strong>, yakni perangkat keras cepat dan sederhana yang mengeksekusi tabel aturan <em>Match+Action</em> di perangkat keras tanpa menjalankan algoritma routing apa pun. Di lapisan tengah duduk <strong>SDN Controller (Network Operating System)</strong> yang diimplementasikan sebagai sistem terdistribusi (demi kinerja, skala, dan toleransi kesalahan) berisi tiga komponen internal: lapisan komunikasi perangkat (<em>OpenFlow/SNMP</em>), lapisan manajemen status jaringan terdistribusi (menyimpan topologi tautan, informasi host, dan statistik), serta lapisan abstraksi ke aplikasi. Controller berkomunikasi dengan switch di bawahnya lewat <strong>Southbound API</strong> (umumnya protokol <strong>OpenFlow</strong> di atas koneksi TCP) dan melayani aplikasi manajemen jaringan di atasnya (seperti aplikasi routing, <em>access control</em>, <em>load balancer</em>, dan <em>firewall</em>) melalui <strong>Northbound API</strong> berbasis REST API maupun spesifikasi tingkat tinggi (<em>Intent</em>).</p>
-  <p>Penting untuk membedakan <em>OpenFlow API</em> (format aturan tabel <em>Match+Action</em>) dari <strong>OpenFlow Protocol</strong> (pesan komunikasi antara controller dan switch di atas TCP). Pesan dari controller ke switch (<em>controller-to-switch</em>) mencakup <code>features</code> (memeriksa kapabilitas switch), <code>configure</code> (membaca/mengatur parameter konfigurasi), <code>modify-state</code> (menambah, mengubah, atau menghapus baris <em>flow table</em>), dan <code>packet-out</code> (memerintahkan switch mengeluarkan paket tertentu lewat port spesifik). Sebaliknya, pesan asinkron dari switch ke controller (<em>switch-to-controller</em>) mencakup <code>packet-in</code> (menyerahkan paket yang belum punya aturan di tabel kepada controller), <code>flow-removed</code> (melaporkan penghapusan entri tabel), dan <code>port-status</code> (melaporkan perubahan atau putusnya tautan pada port).</p>
-  <p>Ketika sebuah tautan fisik mengalami kerusakan di tengah jaringan SDN (contoh Slide 12.18-12.19 saat link <code>s1-s2</code> putus), pemulihannya berlangsung dalam 6 langkah terkoordinasi:</p>
-  <ol>
-    <li>Switch <code>s1</code> yang mendeteksi tautan putus segera mengirim pesan OpenFlow <code>port-status</code> ke SDN Controller.</li>
-    <li>Controller menerima pesan tersebut dan langsung memperbarui basis data status tautan (<em>link-state info</em>) di memori terdistribusinya.</li>
-    <li>Aplikasi algoritma routing Dijkstra yang sebelumnya telah mendaftar untuk menerima notifikasi perubahan status tautan dipanggil oleh controller.</li>
-    <li>Aplikasi Dijkstra membaca grafik topologi dan status tautan terbaru di controller, lalu menghitung ulang jalur terpendek.</li>
-    <li>Aplikasi routing berinteraksi dengan komponen penyusun <em>flow table</em> di dalam SDN Controller untuk menerjemahkan rute baru menjadi entri tabel aliran.</li>
-    <li>Controller mengirimkan pesan OpenFlow <code>modify-state</code> melalui Southbound API untuk memasang aturan tabel baru pada seluruh switch yang terdampak.</li>
-  </ol>
-  <p>Di dunia nyata, konsep ini terbukti pada pengontrol sumber terbuka <strong>ONOS</strong> (yang terkenal dengan <em>Intent Framework</em> untuk menentukan <em>apa</em> layanan yang diinginkan bukan <em>bagaimana</em> merakit pesannya) serta <strong>Google ORION</strong> yang mengendalikan jaringan pusat data raksasa Jupiter dan jaringan WAN global Google B4 melalui layanan mikro <em>pub-sub</em>. Ke depan, tantangan SDN terus berpusat pada pengerasan ketahanan dan keamanan sistem terdistribusi controller, skalabilitas lintas-AS di Internet publik, serta perannya yang krusial pada jaringan seluler 5G.</p>
+  <ul>
+    <li><strong>3 Lapisan Utama Arsitektur SDN:</strong>
+      <ul>
+        <li><strong>Lapisan Bawah (Data-Plane Switches):</strong> Perangkat keras cepat yang mengeksekusi tabel aturan <em>Match+Action</em> tanpa menjalankan algoritma routing sendiri.</li>
+        <li><strong>Lapisan Tengah (SDN Controller / Network OS):</strong> Sistem terdistribusi (untuk kinerja, skala, dan toleransi kesalahan) berisi lapisan komunikasi perangkat (<em>OpenFlow/SNMP</em>), lapisan manajemen status terdistribusi (topologi tautan, host, statistik), dan lapisan abstraksi ke aplikasi.</li>
+        <li><strong>Lapisan Atas (Network Control Applications):</strong> Aplikasi routing, <em>access control</em>, <em>load balancer</em>, dan <em>firewall</em> yang terhubung ke controller lewat <strong>Northbound API</strong> (REST API / Intent).</li>
+      </ul>
+    </li>
+    <li><strong>Protokol OpenFlow (Southbound API di atas TCP):</strong>
+      <ul>
+        <li><em>Controller-to-Switch:</em> <code>features</code> (cek kapabilitas), <code>configure</code> (baca/atur parameter), <code>modify-state</code> (tambah/ubah/hapus baris <em>flow table</em>), <code>packet-out</code> (keluarkan paket lewat port tertentu).</li>
+        <li><em>Switch-to-Controller (Asinkron):</em> <code>packet-in</code> (kirim paket tak dikenal ke controller), <code>flow-removed</code> (lapor penghapusan entri), <code>port-status</code> (lapor perubahan/putusnya tautan port).</li>
+      </ul>
+    </li>
+    <li><strong>6 Langkah Pemulihan Saat Link <code>s1-s2</code> Putus (Slide 12.18-12.19):</strong>
+      <ol>
+        <li>Switch <code>s1</code> mengirim pesan OpenFlow <code>port-status</code> ke SDN Controller.</li>
+        <li>Controller memperbarui basis data status tautan (<em>link-state info</em>) terdistribusinya.</li>
+        <li>Controller memanggil aplikasi routing Dijkstra yang berlangganan notifikasi perubahan tautan.</li>
+        <li>Aplikasi Dijkstra membaca topologi terbaru di controller dan menghitung ulang jalur terpendek.</li>
+        <li>Aplikasi routing berinteraksi dengan komponen pembentuk <em>flow table</em> di controller untuk menyusun aturan tabel baru.</li>
+        <li>Controller mengirim pesan OpenFlow <code>modify-state</code> ke seluruh switch yang terdampak.</li>
+      </ol>
+    </li>
+    <li><strong>Implementasi Nyata &amp; Masa Depan:</strong> <strong>ONOS</strong> (populer dengan <em>Intent Framework</em>), <strong>Google ORION</strong> (mengendalikan data center Jupiter &amp; WAN global Google B4 lewat layanan mikro <em>pub-sub</em>), serta tantangan pengerasan keamanan/ketahanan controller, skalabilitas lintas-AS, dan jaringan seluler 5G.</li>
+  </ul>
 </div>
 `
       },
@@ -253,7 +340,10 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Protokol IP didesain ramping dan tidak tahu cara melaporkan kesalahan sendiri. Untuk mengabarkan masalah jaringan kepada pengirim maupun menguji konektivitas (seperti perintah <code>ping</code> dan <code>traceroute</code>), digunakan protokol pembantu bernama <strong>ICMP (Internet Control Message Protocol)</strong>. Meskipun secara logis berada "di atas" IP karena pesan ICMP diangkut sebagai muatan (<em>payload</em>) di dalam datagram IP (dengan nilai kolom <em>Upper-Layer Protocol</em> = <code>1</code>), ICMP adalah bagian integral dari lapisan jaringan. Setiap pesan ICMP membawa bilangan <strong>Type</strong>, <strong>Code</strong>, serta salinan 8 byte pertama dari datagram IP yang memicu kesalahan tersebut agar pengirim tahu paket mana yang bermasalah.</p>
+  <ul>
+    <li><strong>Peran ICMP:</strong> Digunakan oleh host dan router untuk mengabarkan galat jaringan serta diagnostik (<code>ping</code>, <code>traceroute</code>).</li>
+    <li><strong>Enkapsulasi &amp; Struktur:</strong> Pesan ICMP diangkut sebagai muatan di dalam datagram IP (nilai kolom <em>Upper-Layer Protocol</em> = <code>1</code>), membawa pasangan <strong>Type</strong>, <strong>Code</strong>, serta salinan <strong>8 byte pertama datagram IP</strong> pemicu kesalahan.</li>
+  </ul>
 </div>
 <div class="table-wrap">
   <table>
@@ -280,12 +370,12 @@ window.JARKOM_MODULES_2 = [
   </table>
 </div>
 <div class="prose-block">
-  <p>Bagaimana program diagnostik <strong>Traceroute</strong> memetakan daftar seluruh router yang dilewati paket hingga ke komputer tujuan tanpa adanya dukungan khusus di router? Ia memanfaatkan mekanisme pengurangan <strong>TTL</strong> pada datagram IP dan pesan ICMP secara cerdik melalui langkah-langkah berikut:</p>
+  <p><strong>Cara Kerja Diagnostik Traceroute (4 Langkah):</strong></p>
   <ol>
-    <li><strong>Pengiriman Probe Set Pertama (TTL = 1):</strong> Host sumber mengirimkan sekumpulan 3 buah datagram berisi segmen UDP yang sengaja diarahkan ke nomor port tidak aktif (tidak ada aplikasi yang mendengar di tujuan) dengan nilai <code>TTL = 1</code>.</li>
-    <li><strong>Kedaluwarsa di Router Pertama:</strong> Begitu tiba di router pertama, router mengurangi TTL menjadi <code>0</code>, membuang paket tersebut, lalu mengirim balasan <strong>ICMP Time Exceeded (Type 11, Code 0)</strong> ke sumber. Dari balasan ini, Traceroute mencatat nama, alamat IP router ke-1, dan waktu tempuh bolak-balik (RTT) ketiga probe.</li>
-    <li><strong>Kenaikan TTL Bertahap:</strong> Sumber mengulangi pengiriman 3 probe dengan <code>TTL = 2</code> untuk memancing balasan Type 11 Code 0 dari router ke-2, lalu <code>TTL = 3</code> untuk router ke-3, dan seterusnya hingga paket mencapai lompatan terakhir.</li>
-    <li><strong>Kondisi Berhenti di Host Tujuan:</strong> Ketika nilai TTL sudah cukup besar sehingga paket akhirnya menyentuh <em>host</em> tujuan akhir, paket tidak dibuang karena TTL habis. Namun, ketika dibuka di <em>host</em> tujuan, tidak ada aplikasi di port UDP tujuan tersebut sehingga <em>host</em> membalas pesan <strong>ICMP Destination Port Unreachable (Type 3, Code 3)</strong>. Saat menerima pesan inilah program Traceroute tahu ia telah sampai di tujuan dan menghentikan pelacakan.</li>
+    <li><strong>Probe Set Pertama (<code>TTL = 1</code>):</strong> Sumber mengirim 3 datagram berisi segmen UDP ke port tujuan yang sengaja tidak aktif dengan nilai <code>TTL = 1</code>.</li>
+    <li><strong>Kedaluwarsa di Router Pertama:</strong> Router ke-1 mengurangi TTL menjadi <code>0</code>, membuang paket, dan membalas <strong>ICMP Time Exceeded (Type 11, Code 0)</strong> sehingga sumber mencatat IP router ke-1 dan RTT ketiga probe.</li>
+    <li><strong>Kenaikan TTL Bertahap:</strong> Sumber mengulang pengiriman 3 probe dengan <code>TTL = 2</code>, <code>TTL = 3</code>, dan seterusnya untuk memetakan setiap lompatan router.</li>
+    <li><strong>Berhenti di Host Tujuan:</strong> Saat menyentuh host tujuan, TTL belum habis tetapi port UDP tujuan kosong; host tujuan membalas <strong>ICMP Destination Port Unreachable (Type 3, Code 3)</strong> dan Traceroute berhenti.</li>
   </ol>
 </div>
 `
@@ -316,9 +406,24 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Mengelola AS berisi ribuan router dan switch menuntut sistem pemantauan serta konfigurasi terkoordinasi yang terdiri atas empat komponen: <strong>Managing Server</strong> (pusat kendali bersama administrator), <strong>Managed Devices</strong> (router/switch yang dikelola), <strong>Network Management Agent</strong> (perangkat lunak agen di tiap perangkat), dan <strong>Data State</strong> (konfigurasi, statistik operasional) yang dipertukarkan melalui protokol manajemen. Di luar cara manual mengetik perintah satu per satu lewat <strong>CLI (SSH)</strong>, terdapat dua standar protokol utama yang wajib kamu bedakan.</p>
-  <p>Standar klasik yang amat luas digunakan untuk pemantauan adalah <strong>SNMP (Simple Network Management Protocol)</strong>. Data operasional dan konfigurasi pada setiap perangkat disimpan di dalam basis data terstruktur bernama <strong>MIB (Management Information Base)</strong> yang strukturnya didefinisikan menggunakan bahasa definisi data <strong>SMI (Structure of Management Information)</strong> dan dialamati melalui angka pohon OID (contohnya OID <code>1.3.6.1.2.1.7.1</code> untuk penghitung <code>UDPInDatagrams</code>). SNMP bekerja dalam dua mode: mode <strong>Request/Response</strong> di mana manajer mengirim pesan <code>GetRequest</code>, <code>GetNextRequest</code>, atau <code>GetBulkRequest</code> untuk membaca variabel MIB maupun <code>SetRequest</code> untuk mengubah nilai lalu agen menjawab lewat <code>Response</code> (tipe PDU 0-3), serta mode <strong>Trap</strong> (tipe PDU 4) di mana agen secara spontan mengirim peringatan darurat ke manajer begitu terjadi kejadian luar biasa seperti tautan mati.</p>
-  <p>Walaupun bagus untuk memantau statistik, SNMP lemah saat dipakai mengonfigurasi ulang ratusan perangkat secara serentak karena rentan menyebabkan konfigurasi setengah jalan jika satu router gagal merespons. Kelemahan ini dijawab oleh pasangan standar modern <strong>NETCONF &amp; YANG</strong>. <strong>YANG</strong> adalah bahasa pemodelan data terstruktur (mampu mengekspor skema XML/JSON serta memeriksa aturan konsistensi konfigurasi agar tidak cacat logika), sedangkan <strong>NETCONF</strong> adalah protokol transport berbasis <em>Remote Procedure Call (RPC)</em> berformat XML yang dikirimkan di atas transport aman seperti TLS. Siklus sesinya dimulai dari negosiasi kapabilitas <code>&lt;hello&gt;</code>, pertukaran perintah seperti <code>&lt;get-config&gt;</code>, <code>&lt;get&gt;</code>, <code>&lt;edit-config&gt;</code>, <code>&lt;lock&gt;</code>/<code>&lt;unlock&gt;</code>, dan <code>&lt;create-subscription&gt;</code> lewat pasangan <code>&lt;rpc&gt;</code>/<code>&lt;rpc-reply&gt;</code>, hingga penutupan <code>&lt;close-session&gt;</code>. Keunggulan terbesar NETCONF adalah dukungan <strong>Atomic Commit</strong> beserta mekanisme <em>rollback</em> otomatis ke seluruh perangkat: konfigurasi baru hanya diaktifkan jika semua perangkat berhasil menerimanya secara bersih; bila satu saja gagal, seluruh jaringan kembali ke kondisi awal yang aman.</p>
+  <ul>
+    <li><strong>4 Komponen Manajemen Jaringan:</strong> <strong>Managing Server</strong> (pusat kendali administrator), <strong>Managed Devices</strong> (router/switch), <strong>Network Management Agent</strong> (agen perangkat lunak di tiap perangkat), dan <strong>Data State</strong> (konfigurasi serta statistik).</li>
+    <li><strong>CLI (SSH):</strong> Konfigurasi manual satu per satu per perangkat, rawan salah ketik saat skala jaringan besar.</li>
+    <li><strong>SNMP (Simple Network Management Protocol) &amp; MIB:</strong>
+      <ul>
+        <li>Data disimpan dalam basis data <strong>MIB (Management Information Base)</strong> yang strukturnya didefinisikan oleh <strong>SMI (Structure of Management Information)</strong> dan dialamati pohon OID (contoh OID <code>1.3.6.1.2.1.7.1</code> untuk <code>UDPInDatagrams</code>).</li>
+        <li>Mode <strong>Request/Response</strong> (PDU 0-3): Manajer mengirim <code>GetRequest</code>, <code>GetNextRequest</code>, <code>GetBulkRequest</code>, atau <code>SetRequest</code>, lalu agen membalas <code>Response</code>.</li>
+        <li>Mode <strong>Trap</strong> (PDU 4): Agen mengirim peringatan darurat spontan ke manajer saat terjadi kejadian kritis (misal tautan mati).</li>
+      </ul>
+    </li>
+    <li><strong>NETCONF &amp; YANG (Standar Modern):</strong>
+      <ul>
+        <li><strong>YANG:</strong> Bahasa pemodelan data terstruktur (ekspor skema XML/JSON dan validasi konsistensi konfigurasi).</li>
+        <li><strong>NETCONF:</strong> Protokol transport RPC berformat XML di atas koneksi aman TLS (siklus: <code>&lt;hello&gt;</code>, pasangan <code>&lt;rpc&gt;</code>/<code>&lt;rpc-reply&gt;</code> seperti <code>&lt;get-config&gt;</code>, <code>&lt;get&gt;</code>, <code>&lt;edit-config&gt;</code>, <code>&lt;lock&gt;</code>/<code>&lt;unlock&gt;</code>, <code>&lt;create-subscription&gt;</code>, hingga <code>&lt;close-session&gt;</code>).</li>
+        <li><strong>Atomic Commit:</strong> Konfigurasi baru hanya aktif jika semua perangkat sukses menerimanya; jika satu gagal, seluruh jaringan melakukan <em>rollback</em> otomatis.</li>
+      </ul>
+    </li>
+  </ul>
 </div>
 <div class="table-wrap">
   <table>
@@ -345,13 +450,19 @@ window.JARKOM_MODULES_2 = [
     title: 'Link Layer, Multiple Access, ARP, Ethernet Switch, VLAN, & MPLS',
     duration: '60 menit',
     quizRefs: ['Soal 2', 'Soal 3', 'Soal 7', 'Soal 8', 'Soal 12', 'Soal 13', 'Soal 16', 'Soal 17'],
+    docs: {
+      ppt: 'assets/docs/modul-13-ppt.pdf',
+      pptLabel: '13. Link Layer and LANs.pdf (81 Slide PPT Dosen)',
+      summary: 'assets/docs/modul-13-ringkasan.pdf',
+      summaryLabel: 'Modul 13: Link Layer and LANs (Ringkasan PDF)'
+    },
     metrics: [
       { label: 'MAC Address', value: '48-Bit Hex', desc: 'Alamat Fisik Unik di NIC' },
       { label: 'Random Access', value: 'CSMA/CD', desc: 'Binary Exponential Backoff' },
       { label: 'IP to MAC Lookup', value: 'ARP Protocol', desc: 'Broadcast Request + Unicast Reply' },
       { label: 'Ethernet Switch', value: 'Self-Learning', desc: 'Matriks L2 Filtering & Forwarding' }
     ],
-    intro: 'Modul 13 adalah lumbung nilai terbanyak di bank kuis (8 dari 20 soal berasal langsung dari sini!). Kita turun ke Lapisan Tautan Data (Link Layer) yang memindahkan datagram antar-perangkat bertetangga di satu jaringan lokal: mulai dari cara berbagi kabel/udara tanpa tabrakan (CSMA/CD, ALOHA, DOCSIS), pengalamatan MAC 48-bit & ARP lintas subnet, kerja Self-Learning Switch, hingga VLAN 802.1Q, VXLAN, dan percepatan penerusan label lewat MPLS.',
+    intro: 'Modul 13 menyumbang 8 dari 20 soal kuis! Kita membedah Lapisan Tautan Data (Link Layer): Multiple Access (CSMA/CD, ALOHA, DOCSIS), alamat MAC 48-bit & ARP lintas subnet, Self-Learning Switch, VLAN 802.1Q, VXLAN, dan MPLS.',
     subtopics: [
       {
         id: 'm13-1',
@@ -367,8 +478,20 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Jika Network Layer mengurus perjalanan jarak jauh dari ujung ke ujung melintasi benua, maka <strong>Link Layer (Layer 2)</strong> bertanggung jawab memindahkan datagram IP dari satu <em>node</em> (host atau router) ke <em>node</em> berikutnya yang terhubung langsung secara fisik di atas satu tautan (<em>link</em>) dengan membungkusnya ke dalam <strong>frame</strong>. Analogi paling tepat adalah perjalanan seorang turis dari Princeton ke Lausanne: turis adalah datagram IP, agen perjalanan adalah algoritma routing, setiap segmen perjalanan (naik limosin ke bandara JFK, naik pesawat ke Jenewa, lalu naik kereta ke Lausanne) adalah tautan fisik yang berbeda, dan masing-masing moda transportasi (limosin, pesawat, kereta) adalah protokol <em>link layer</em> berbeda yang melayani satu segmen saja.</p>
-  <p>Enam layanan yang dapat disediakan oleh Link Layer meliputi: <strong>framing</strong> (membungkus datagram dengan <em>header</em> dan <em>trailer</em> serta menyertakan alamat MAC sumber/tujuan), <strong>link access</strong> (mengatur giliran akses bila memakai media siaran bersama), <strong>reliable delivery between adjacent nodes</strong> (jarang dipakai di kabel tembaga atau serat optik karena tingkat galatnya sangat rendah, namun amat penting di tautan nirkabel seperti WiFi agar bit rusak langsung dikirim ulang di tautan lokal tanpa menunggu TCP mengulang dari ujung ke ujung), <strong>flow control</strong>, <strong>error detection dan error correction</strong> (mendeteksi derau sinyal lewat bit pemeriksa seperti CRC agar <em>frame</em> cacat langsung dibuang, atau memperbaikinya langsung tanpa kirim ulang), serta dukungan komunikasi <strong>half-duplex</strong> (bergantian) maupun <strong>full-duplex</strong> (kirim-terima bersamaan). Seluruh mekanisme <em>link</em> dan <em>physical layer</em> ini diimplementasikan sebagai gabungan perangkat keras, perangkat lunak, dan <em>firmware</em> di dalam keping <strong>NIC (Network Interface Card)</strong> yang tersambung ke bus sistem CPU (seperti PCI).</p>
+  <ul>
+    <li><strong>Peran &amp; Analogi Link Layer (Layer 2):</strong> Memindahkan datagram IP dari satu <em>node</em> ke <em>node</em> tetangga yang terhubung langsung dalam satu tautan fisik dengan membungkusnya menjadi <strong>frame</strong> (analoginya seperti moda transportasi berbeda pada tiap segmen perjalanan turis Princeton-Lausanne: limosin, pesawat, lalu kereta).</li>
+    <li><strong>6 Layanan Link Layer:</strong>
+      <ul>
+        <li><strong>Framing:</strong> Membungkus datagram dengan <em>header</em> + <em>trailer</em> serta alamat MAC sumber/tujuan.</li>
+        <li><strong>Link Access:</strong> Mengatur giliran akses pada media siaran bersama (protokol MAC).</li>
+        <li><strong>Reliable Delivery Between Adjacent Nodes:</strong> Jarang di kabel tembaga/serat (galat rendah), namun krusial di tautan nirkabel (WiFi) agar bit rusak langsung dikirim ulang di tautan lokal.</li>
+        <li><strong>Flow Control:</strong> Menyelaraskan laju kirim antar-node pengirim dan penerima yang bertetangga langsung.</li>
+        <li><strong>Error Detection &amp; Correction:</strong> Mendeteksi bit rusak lewat bit pemeriksa seperti CRC agar <em>frame</em> cacat dibuang, atau memperbaikinya tanpa kirim ulang.</li>
+        <li><strong>Half-Duplex &amp; Full-Duplex:</strong> Mendukung komunikasi dua arah bergantian (<em>half</em>) maupun serentak (<em>full</em>).</li>
+      </ul>
+    </li>
+    <li><strong>Implementasi pada NIC:</strong> Seluruh fungsi Link dan Physical Layer diimplementasikan sebagai gabungan hardware, software, dan firmware pada keping <strong>NIC (Network Interface Card)</strong> yang terhubung ke bus sistem CPU (PCI).</li>
+  </ul>
 </div>
 `
       },
@@ -410,27 +533,36 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Tautan lapisan data terdiri atas dua jenis: tautan <em>point-to-point</em> (kabel tunggal antara satu port switch ke satu host, atau protokol PPP) dan tautan <strong>broadcast</strong> (saluran bersama yang digunakan banyak simpul sekaligus, seperti kabel koaksial Ethernet lama, WiFi 802.11, jaringan seluler 4G/5G, atau satelit). Apabila dua simpul memancarkan sinyal pada saat yang sama di atas saluran bersama tersebut, sinyal saling bertumpuk dan rusak membentuk tabrakan (<strong>collision</strong>). Protokol ideal pada saluran berkapasitas $R$ bps menginginkan 1 simpul aktif bisa memakai laju penuh $R$, $M$ simpul aktif rata-rata mendapat $R/M$, bekerja terdesentralisasi penuh tanpa jam terpusat, dan sederhana.</p>
-  <p>Protokol akses jamak (<strong>Multiple Access Protocols</strong>) terbagi menjadi tiga kelas besar. Kelas pertama adalah <strong>Channel Partitioning</strong> seperti <strong>TDMA</strong> (membagi waktu menjadi putaran slot tetap; slot milik simpul yang diam terbuang percuma) dan <strong>FDMA</strong> (membagi spektrum menjadi pita frekuensi tetap). Kelas ini sangat adil dan bebas tabrakan ketika semua simpul sibuk, tetapi boros saat beban rendah karena satu simpul aktif tetap hanya mendapat $1/N$ bagian kapasitas. Kelas ketiga adalah <strong>Taking Turns</strong> yang berusaha mengambil sisi baik kedua dunia lewat mekanisme <strong>Polling</strong> (pengendali pusat memanggil klien satu per satu seperti pada Bluetooth, berisiko latensi <em>polling</em> dan titik kegagalan tunggal di <em>master</em>) dan <strong>Token Passing</strong> (pesan token izin kirim diedarkan berurutan antar-simpul seperti Token Ring/FDDI, berisiko token hilang dan <em>overhead</em> token).</p>
-  <p>Kelas kedua yang paling terkenal pada Ethernet dan nirkabel adalah <strong>Random Access</strong>: simpul langsung mengirim pada laju penuh $R$ tanpa koordinasi awal, lalu memulihkan diri jika bertabrakan. Pada <strong>Slotted ALOHA</strong>, waktu dibagi dalam slot seragam tersinkronisasi; apabila terjadi tabrakan, tiap simpul mengulang pengiriman di slot berikutnya dengan probabilitas $p$. Secara matematis, efisiensi jangka panjang maksimumnya terbatasi hanya 37%:</p>
+  <ul>
+    <li><strong>Jenis Tautan &amp; Masalah Collision:</strong> Berbeda dari tautan <em>point-to-point</em> (PPP, switch-host), tautan <strong>broadcast</strong> (Ethernet koaksial lama, WiFi 802.11, seluler, satelit) dipakai bersama sehingga dua pengiriman serentak menimbulkan tabrakan (<em>collision</em>).</li>
+    <li><strong>Kelas 1: Channel Partitioning (TDMA &amp; FDMA):</strong> Membagi waktu menjadi slot tetap (TDMA) atau spektrum menjadi pita frekuensi tetap (FDMA). Adil dan bebas tabrakan saat sibuk, tetapi boros saat beban rendah karena satu simpul aktif hanya mendapat $1/N$ kapasitas.</li>
+    <li><strong>Kelas 3: Taking Turns (Polling &amp; Token Passing):</strong> <em>Polling</em> (pengendali pusat memanggil klien seperti Bluetooth, berisiko latensi polling &amp; titik gagal tunggal) dan <em>Token Passing</em> (mengedarkan token izin kirim seperti Token Ring/FDDI, berisiko token hilang &amp; overhead).</li>
+    <li><strong>Kelas 2: Random Access (Slotted ALOHA):</strong> Simpul langsung mengirim pada laju penuh $R$ di awal slot tersinkronisasi; jika bertabrakan, ulangi di slot berikut dengan probabilitas $p$.</li>
+  </ul>
   <div class="formula-box">
     <div class="formula-label">Rumus 13.1: Efisiensi Maksimum Slotted ALOHA &amp; Pure ALOHA</div>
     <div class="formula-math">$$E(p) = N \\cdot p \\cdot (1 - p)^{N - 1}, \\qquad \\lim_{N \\to \\infty} E(p^*) = \\frac{1}{e} \\approx 0{,}37 \\quad \\left(\\text{Pure ALOHA: } \\frac{1}{2e} \\approx 0{,}18\\right)$$</div>
     <p class="formula-legend">(di mana $N$ adalah jumlah simpul aktif yang selalu siap mengirim, $p$ adalah probabilitas transmisi per slot, $E(p)$ adalah peluang tepat satu simpul sukses mengirim di satu slot, $p^* = 1/N$ adalah probabilitas optimal, dan $e \\approx 2{,}71828$ adalah bilangan Euler).</p>
   </div>
-  <p>Untuk memperbaiki efisiensi tersebut, Ethernet kabel memakai protokol <strong>CSMA/CD (Carrier Sense Multiple Access with Collision Detection)</strong>. Mengapa pada CSMA biasa ("dengarkan kabel sebelum bicara") tabrakan tetap bisa terjadi? Karena ada <strong>propagation delay</strong>: saat simpul A mulai mengirim, sinyal listrik butuh waktu untuk merambat menyentuh simpul D; jika sesaat sebelum sinyal A tiba simpul D mendengar kabel masih sunyi lalu ikut mengirim, kedua sinyal bertabrakan di tengah kabel. Pada Ethernet kabel, deteksi tabrakan dilakukan sambil mengirim dengan membandingkan tegangan listrik kabel (sedangkan pada WiFi nirkabel, sinyal kirim sendiri jauh lebih kuat menenggelamkan sinyal lemah dari jauh sehingga deteksi tabrakan nyaris mustahil dan WiFi memakai <strong>CSMA/CA / Collision Avoidance</strong>). Algoritma lengkap Ethernet CSMA/CD berjalan dalam 5 langkah:</p>
-  <ol>
-    <li><strong>Carrier Sense:</strong> Adaptor NIC mendengarkan saluran kabel; jika terasa sepi (<em>idle</em>), NIC langsung memulai transmisi <em>frame</em>. Jika sibuk, NIC menunggu hingga sepi.</li>
-    <li><strong>Transmit &amp; Collision Detection:</strong> Selama memancarkan bit, NIC terus mendengarkan kabel; jika seluruh <em>frame</em> selesai dikirim tanpa tabrakan, pengiriman sukses.</li>
-    <li><strong>Abort &amp; Jamming Signal:</strong> Begitu terdeteksi sinyal lain bertabrakan saat masih mengirim, NIC menghentikan transmisi seketika dan memancarkan sinyal pengacau (<strong>Jamming Signal 48-bit</strong>) agar semua simpul di LAN menyadari terjadinya tabrakan.</li>
-    <li><strong>Binary Exponential Backoff:</strong> Setelah mengalami tabrakan beruntun ke-$n$, NIC memilih bilangan acak $K$ lalu menunggu selama $T_{\\text{wait}}$ sebelum kembali ke langkah 1 (semakin sering bertabrakan, rentang tunggu melebar eksponensial hingga batas eksponen 10):</li>
-  </ol>
+  <ul>
+    <li><strong>Ethernet CSMA/CD vs WiFi CSMA/CA:</strong> Pada CSMA biasa, tabrakan tetap terjadi karena <strong>propagation delay</strong> (sinyal pengirim A belum sampai ke D saat D mendengar kabel sepi). Ethernet kabel memakai <strong>CSMA/CD</strong> karena tegangan kabel saat tabrakan mudah dideteksi, sedangkan WiFi memakai <strong>CSMA/CA</strong> (Collision Avoidance) karena sinyal kirim lokal terlalu kuat menenggelamkan sinyal lemah dari jauh.</li>
+    <li><strong>4 Tahap Algoritma Ethernet CSMA/CD:</strong>
+      <ol>
+        <li><strong>Carrier Sense:</strong> Dengarkan kabel; jika sepi (<em>idle</em>) langsung kirim, jika sibuk tunggu hingga sepi.</li>
+        <li><strong>Transmit &amp; Collision Detection:</strong> Terus dengarkan kabel sambil mengirim; selesai tanpa tabrakan berarti sukses.</li>
+        <li><strong>Abort &amp; Jamming Signal:</strong> Hentikan transmisi seketika bila terjadi tabrakan dan pancarkan <strong>Jamming Signal 48-bit</strong> ke seluruh LAN.</li>
+        <li><strong>Binary Exponential Backoff:</strong> Pada tabrakan ke-$n$, pilih angka acak $K$ dan tunggu selama $T_{\\text{wait}}$ sebelum mengulang langkah 1.</li>
+      </ol>
+    </li>
+  </ul>
   <div class="formula-box">
     <div class="formula-label">Rumus 13.2: Waktu Tunda Binary Exponential Backoff CSMA/CD</div>
     <div class="formula-math">$$T_{\\text{wait}} = K \\times 512\\text{ bit time}, \\qquad K \\in \\{0, 1, 2, \\dots, 2^k - 1\\}, \\qquad k = \\min(n, 10)$$</div>
     <p class="formula-legend">(di mana $T_{\\text{wait}}$ adalah waktu tunggu sebelum mencoba mendengar saluran lagi, $512\\text{ bit time}$ adalah durasi satu <em>slot time</em> Ethernet standar, $K$ adalah bilangan acak dari himpunan kandidat, $n$ adalah banyaknya tabrakan berturut-turut pada <em>frame</em> yang sama, dan $k$ adalah eksponen batas maksimal $10$).</p>
   </div>
-  <p>Sebagai sintesis nyata, jaringan internet kabel modern (<strong>DOCSIS</strong>) menggabungkan ketiga kelas protokol MAC ini sekaligus: <strong>FDM</strong> membagi pita frekuensi <em>downstream</em> dan <em>upstream</em>, <strong>TDM</strong> membagi waktu <em>upstream</em> menjadi <em>minislots</em> yang dijadwalkan oleh <em>MAP frame</em> dari pengendali CMTS, dan <strong>Random Access</strong> (dengan <em>binary backoff</em>) digunakan modem rumah untuk berebut mengirim permintaan jatah slot di <em>contention minislots</em>.</p>
+  <ul>
+    <li><strong>Sintesis DOCSIS (Internet Kabel):</strong> Memadukan <strong>FDM</strong> (kanal frekuensi <em>downstream</em>/<em>upstream</em>), <strong>TDM</strong> (<em>MAP frame</em> dari CMTS menjadwalkan <em>minislots</em>), dan <strong>Random Access</strong> (<em>binary backoff</em> di <em>contention minislots</em> untuk meminta slot).</li>
+  </ul>
 </div>
 `
       },
@@ -454,21 +586,29 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Setiap kartu jaringan NIC memiliki <strong>alamat MAC (Media Access Control) 48-bit</strong> (6 byte ditulis dalam format heksadesimal seperti <code>1A-2F-BB-76-09-AD</code>) yang dikelola oleh IEEE dan ditanam permanen oleh pabrik. Analogi terbaiknya: <strong>alamat MAC seperti nomor KTP/NIK</strong> yang bersifat <strong>datar (flat)</strong> dan melekat portabel pada perangkat keras ke mana pun laptop dibawa, sedangkan <strong>alamat IP seperti alamat pos rumah</strong> yang bersifat <strong>hierarkis</strong> dan berubah mengikuti lokasi subnet jaringan tempat laptop menumpang.</p>
-  <p>Untuk mengirim <em>frame</em> Ethernet di jaringan lokal, kartu jaringan membutuhkan alamat MAC tujuan, padahal lapisan aplikasi dan jaringan hanya tahu alamat IP tujuan. Di sinilah <strong>ARP (Address Resolution Protocol)</strong> bekerja menerjemahkan alamat IP menjadi alamat MAC lalu menyimpannya di dalam <strong>ARP Cache Table</strong> berformat <code>&lt;IP Address; MAC Address; TTL&gt;</code> (TTL tipikal sekitar 20 menit sebelum entri kadaluarsa). Mengapa ARP dirancang bekerja secara <em>broadcast</em> lokal dan <strong>tidak pernah diteruskan melewati router</strong>? Karena alamat MAC hanya bermakna secara fisik di dalam satu subnet lokal saja; apabila paket <em>broadcast</em> ARP diizinkan menyebar melintasi seluruh router di dunia, jutaan perangkat akan memicu badai siaran global (<em>broadcast storm</em>) yang melumpuhkan Internet. Bandingkan dengan <strong>DNS</strong> di Layer 7 yang sanggup menerjemahkan nama domain ke IP secara global: skalabilitas global DNS tercapai berkat struktur penamaan serta server terdistribusi yang hierarkis dan komunikasi <strong>unicast</strong> berbasis IP tanpa bergantung pada <em>broadcast</em>.</p>
-  <p>Kuasai betul alur lengkap <strong>skenario Cold Start dua subnet</strong> (<code>Host A -&gt; Switch S1 -&gt; Router R -&gt; Switch S2 -&gt; Host B</code>) dengan seluruh tabel ARP dan tabel switch masih kosong, karena skenario ini langsung diuji pada <strong>Soal Kuis 2, 3, 7, 8, 12, dan 13</strong>:</p>
-  <ol>
-    <li><strong>Cek Subnet di Host A:</strong> Host A (<code>192.168.1.10/24</code>, MAC <code>AA-AA...</code>) ingin mengirim datagram IP ke Host B (<code>192.168.2.20/24</code>, MAC <code>BB-BB...</code>). Setelah membandingkan prefiks <code>/24</code>, Host A sadar Host B berada di subnet berbeda sehingga paket harus dititipkan ke <em>default gateway</em>, yakni <code>eth0</code> Router R (<code>192.168.1.1</code>).</li>
-    <li><strong>ARP Request #1 &amp; Learning+Flooding S1:</strong> Karena ARP cache A kosong, A mengirim frame ARP Request ber-MAC asal <code>AA-AA...</code> ke MAC tujuan broadcast <code>FF-FF-FF-FF-FF-FF</code> menanyakan siapa pemilik <code>192.168.1.1</code>. Switch S1 (di Port 1) melakukan <strong>learning</strong> (mencatat <code>AA-AA... : Port 1</code>) lalu melakukan <strong>flooding</strong> ke Port 2 menuju Router R (dan berhenti di R; tidak pernah diteruskan ke S2).</li>
-    <li><strong>ARP Reply #1 &amp; Learning+Filtering S1:</strong> Router R (<code>eth0</code>, MAC <code>11-11...</code>) membalas secara <strong>unicast</strong> ke MAC tujuan <code>AA-AA...</code>. Switch S1 (di Port 2) melakukan <strong>learning</strong> (mencatat <code>11-11... : Port 2</code>), mengecek tabelnya dan menemukan <code>AA-AA...</code> sudah ada di Port 1, sehingga melakukan <strong>filtering &amp; selective forwarding</strong> hanya ke Port 1. Host A kini tahu MAC <code>eth0</code> = <code>11-11...</code>.</li>
-    <li><strong>Pengiriman Datagram IP di Subnet 1:</strong> Host A mengirim frame berisi datagram IP (<code>Src IP = 192.168.1.10</code>, <code>Dst IP = 192.168.2.20</code>) dengan <code>Src MAC = AA-AA...</code> dan <code>Dst MAC = 11-11...</code>. Switch S1 meneruskannya presisi ke Port 2.</li>
-    <li><strong>Pemrosesan di Router R:</strong> Router R membuka frame L2, memeriksa datagram IP, mengurangi <code>TTL</code> sebanyak 1, menghitung ulang <code>Header Checksum</code> IPv4, menjalankan lookup LPM untuk tujuan <code>192.168.2.20</code> dan memilih port keluar <code>eth1</code> (<code>192.168.2.1</code>, MAC <code>22-22...</code>). Alamat <strong>IP sumber dan IP tujuan tetap utuh</strong>.</li>
-    <li><strong>ARP Request #2 &amp; Reply #2 di Subnet 2:</strong> Karena ARP cache Router R di Subnet 2 masih kosong, <code>eth1</code> mengirim ARP Request broadcast menanyakan pemilik <code>192.168.2.20</code> lewat Port 2 Switch S2. Switch S2 mencatat <code>22-22... : Port 2</code> lalu mem-flooding ke Port 1. Host B membalas ARP Reply unicast ke <code>22-22...</code>, membuat Switch S2 mencatat <code>BB-BB... : Port 1</code> dan meneruskan selektif ke Port 2. (Total di seluruh jaringan terjadi tepat <strong>4 pesan ARP</strong>: 1 Request + 1 Reply di Subnet 1, dan 1 Request + 1 Reply di Subnet 2).</li>
-    <li><strong>Pengiriman Final di Subnet 2 &amp; Kondisi Akhir Tabel:</strong> Router R membungkus ulang datagram IP yang sama ke dalam frame Ethernet baru dengan <code>Src MAC = 22-22...</code> dan <code>Dst MAC = BB-BB...</code>. Setelah Host B menerima paket (tanpa balasan balik), isi akhir Switch Table adalah: S1 menyimpan <code>(AA-AA...: Port 1, 11-11...: Port 2)</code> dan S2 menyimpan <code>(22-22...: Port 2, BB-BB...: Port 1)</code>.</li>
-  </ol>
+  <ul>
+    <li><strong>Alamat MAC 48-Bit vs Alamat IP:</strong> MAC (6 byte hex, misal <code>1A-2F-BB-76-09-AD</code>) bersifat <strong>datar (flat)</strong> dan permanen di NIC layaknya nomor KTP/NIK, sedangkan IP bersifat <strong>hierarkis</strong> dan berubah mengikuti lokasi subnet layaknya alamat pos.</li>
+    <li><strong>ARP (Address Resolution Protocol) vs DNS (Soal Kuis 16 &amp; 17):</strong>
+      <ul>
+        <li><strong>ARP (Layer 2/Lokal):</strong> Menerjemahkan IP ke MAC dan menyimpan entri <code>&lt;IP; MAC; TTL&gt;</code> (~20 menit) di <em>ARP Cache</em>. Bekerja lewat <em>broadcast</em> lokal dan <strong>tidak pernah diteruskan melewati router</strong> agar tidak memicu <em>broadcast storm</em> global.</li>
+        <li><strong>DNS (Layer 7/Global):</strong> Bersifat skalabel global berkat hierarki server terdistribusi dan komunikasi <strong>unicast</strong> berbasis IP tanpa bergantung pada <em>broadcast</em>.</li>
+      </ul>
+    </li>
+    <li><strong>Alur Lengkap Cold-Start 2 Subnet (<code>Host A -&gt; Switch S1 -&gt; Router R -&gt; Switch S2 -&gt; Host B</code>, Soal Kuis 2, 3, 7, 8, 12, 13):</strong>
+      <ol>
+        <li><strong>Cek Subnet di Host A:</strong> Host A (<code>192.168.1.10/24</code>, MAC <code>AA-AA...</code>) melihat Host B (<code>192.168.2.20/24</code>, MAC <code>BB-BB...</code>) berbeda subnet, sehingga target pengiriman tahap 1 adalah <em>default gateway</em> <code>eth0</code> Router R (<code>192.168.1.1</code>).</li>
+        <li><strong>ARP Request #1 &amp; Learning+Flooding S1:</strong> A mengirim ARP Request broadcast (<code>Dst MAC = FF-FF-FF-FF-FF-FF</code>) menanyakan pemilik <code>192.168.1.1</code>. Switch S1 mencatat <code>AA-AA... : Port 1</code> (<em>learning</em>) lalu mem-<em>flooding</em> ke Port 2 (berhenti di R).</li>
+        <li><strong>ARP Reply #1 &amp; Learning+Filtering S1:</strong> Router R (<code>eth0</code>, MAC <code>11-11...</code>) membalas secara <strong>unicast</strong> ke <code>AA-AA...</code>. Switch S1 mencatat <code>11-11... : Port 2</code> lalu melakukan <strong>filtering &amp; selective forwarding</strong> hanya ke Port 1.</li>
+        <li><strong>Datagram IP di Subnet 1:</strong> A mengirim frame (<code>Src IP = 192.168.1.10</code>, <code>Dst IP = 192.168.2.20</code>, <code>Src MAC = AA-AA...</code>, <code>Dst MAC = 11-11...</code>) melewati S1 ke Router R.</li>
+        <li><strong>Pemrosesan di Router R:</strong> R membuka frame L2, mengurangi <code>TTL</code> sebesar 1, menghitung ulang <code>Header Checksum</code> IPv4, menjalankan lookup LPM ke <code>eth1</code> (<code>192.168.2.1</code>, MAC <code>22-22...</code>). <strong>IP sumber dan tujuan tetap utuh</strong>.</li>
+        <li><strong>ARP Request #2 &amp; Reply #2 di Subnet 2:</strong> <code>eth1</code> mengirim ARP Request broadcast menanyakan <code>192.168.2.20</code> lewat Port 2 S2 (S2 mencatat <code>22-22... : Port 2</code>, flooding ke Port 1). Host B membalas ARP Reply unicast (S2 mencatat <code>BB-BB... : Port 1</code>, selective forward ke Port 2). <strong>Total = 4 pesan ARP</strong> (2 di Subnet 1 + 2 di Subnet 2).</li>
+        <li><strong>Pengiriman Final &amp; Tabel Akhir:</strong> R mengirim frame baru (<code>Src MAC = 22-22...</code>, <code>Dst MAC = BB-BB...</code>). Tanpa trafik balasan, isi akhir Switch Table adalah S1: <code>(AA-AA...: Port 1, 11-11...: Port 2)</code> dan S2: <code>(22-22...: Port 2, BB-BB...: Port 1)</code>.</li>
+      </ol>
+    </li>
+  </ul>
   <div class="callout-box">
     <span class="callout-title">Mekanisme Resolusi Alamat ARP (Alur Lokal Satu Subnet)</span>
-    <p>Di dalam satu LAN tunggal (misal A ingin mengirim ke B di subnet yang sama), alur dasarnya terdiri atas: (1) Host A mengirim paket ARP Request dengan <strong>Destination MAC = Broadcast (<span class="mono">FF:FF:FF:FF:FF:FF</span>)</strong> menanyakan siapa pemilik IP B, (2) seluruh host di LAN menerima tetapi hanya Host B yang cocok yang membalas <strong>ARP Reply Unicast</strong> langsung ke MAC A, dan (3) Host A menyimpan pasangan <span class="mono">[IP B -&gt; MAC B]</span> di <em>ARP Cache Table</em> lokalnya selama masa TTL (sekitar 20 menit).</p>
+    <p>(1) Host A mengirim ARP Request dengan <strong>Destination MAC = Broadcast (<span class="mono">FF:FF:FF:FF:FF:FF</span>)</strong> menanyakan pemilik IP B, (2) hanya Host B yang membalas <strong>ARP Reply Unicast</strong> ke MAC A, dan (3) Host A menyimpan pasangan <span class="mono">[IP B -&gt; MAC B]</span> di <em>ARP Cache Table</em> selama TTL (~20 menit).</p>
   </div>
 </div>
 <div id="sim-cross-mount"></div>
@@ -500,15 +640,23 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Sejak era 1990-an, topologi fisik kabel bus koaksial bersama telah digantikan oleh <strong>Switched Ethernet</strong>. Pada arsitektur modern ini, setiap <em>host</em> terhubung melalui kabel terdedikasi langsung ke satu port pada <em>Layer-2 Switch</em>. Karena tiap jalur hanya menghubungkan satu <em>host</em> dan satu port switch yang mampu melakukan <em>buffering</em>, masing-masing kabel menjadi <em>collision domain</em> tersendiri yang bekerja <strong>full-duplex</strong> tanpa tabrakan sinyal. Akibatnya, pengiriman <code>A -&gt; A'</code> dan <code>B -&gt; B'</code> bisa berlangsung serentak tanpa gangguan (hanya <code>A -&gt; A'</code> dan <code>C -&gt; A'</code> yang tetap harus mengantre bergiliran keluar ke port milik <code>A'</code>).</p>
-  <p>Struktur <em>frame</em> Ethernet (yang dipakai lintas standar fisik tembaga maupun serat optik seperti <code>1000BASE-T</code>, <code>1000BASE-SX</code>, <code>1000BASE-LX</code>, dan <code>1000BASE-CX</code>) diawali oleh <strong>Preamble</strong> (7 byte pola <code>10101010</code> diikuti 1 byte penanda awal <code>10101011</code> untuk sinkronisasi jam), diikuti <strong>Destination MAC (6 byte)</strong>, <strong>Source MAC (6 byte)</strong>, <strong>Type (2 byte)</strong> penunjuk protokol lapisan atas untuk demultipleks (seperti <code>IPv4 = 0x0800</code> atau <code>ARP = 0x0806</code>), <strong>Data/Payload</strong> (46 sampai 1500 byte), dan ditutup <strong>CRC (4 byte)</strong>. Perlu diingat bahwa layanan Ethernet bersifat <strong>connectionless</strong> (tanpa <em>handshake</em> antar-NIC) dan <strong>unreliable</strong> (NIC penerima tidak mengirim ACK/NAK; jika CRC mendeteksi galat, <em>frame</em> langsung dibuang dan pemulihan sepenuhnya diserahkan ke protokol lapisan atas seperti TCP).</p>
-  <p>Cara kerja <strong>Ethernet Switch</strong> bersifat transparan dan <em>plug-and-play</em> berkat algoritma <strong>Self-Learning</strong>. Setiap kali sebuah <em>frame</em> dari MAC asal <code>A</code> menuju MAC tujuan <code>B</code> tiba di port <code>X</code>, switch selalu mengeksekusi aturan berurutan berikut:</p>
-  <ol>
-    <li><strong>Learning:</strong> Switch mencatat pasangan <code>(MAC Asal A, Port Masuk X, Timestamp/TTL)</code> ke dalam <em>Switch Table</em>-nya.</li>
-    <li><strong>Lookup Tujuan:</strong> Switch mencari alamat MAC tujuan <code>B</code> di dalam <em>Switch Table</em>.</li>
-    <li><strong>Decision (Drop / Forward / Flood):</strong> Jika <code>B</code> ditemukan di port yang sama (<code>Port X</code>), switch langsung membuang (<em>drop</em>) <em>frame</em> karena pengirim dan penerima berada di segmen kabel yang sama. Jika <code>B</code> ditemukan pada port berbeda (<code>Port Y</code>), switch meneruskan <em>frame</em> secara presisi hanya ke <code>Port Y</code> (<strong>Filtering &amp; Forwarding</strong>). Namun jika <code>B</code> belum ada di tabel (atau berupa alamat broadcast), switch meneruskan salinan <em>frame</em> ke seluruh port lain kecuali <code>Port X</code> (<strong>Flooding</strong>).</li>
-  </ol>
-  <p>Desain <em>self-learning</em> ini tetap bekerja identik meski banyak switch dirangkai saling terhubung secara hierarkis (seperti topologi kampus UMass dengan ribuan switch Layer-2 Ethernet di tingkat akses yang terhubung ke router inti IS-IS/OSPF dan border BGP).</p>
+  <ul>
+    <li><strong>Switched Ethernet Modern:</strong> Setiap <em>host</em> terhubung ke port switch terdedikasi dengan kemampuan <em>buffering</em>, menjadikan tiap kabel <em>collision domain</em> tersendiri yang bekerja <strong>full-duplex</strong> bebas tabrakan (contoh media fisik: <code>1000BASE-T</code>, <code>1000BASE-SX</code>, <code>1000BASE-LX</code>, <code>1000BASE-CX</code>).</li>
+    <li><strong>Struktur &amp; Sifat Frame Ethernet:</strong>
+      <ul>
+        <li><strong>Preamble (8 byte):</strong> 7 byte pola <code>10101010</code> + 1 byte <code>10101011</code> untuk sinkronisasi jam.</li>
+        <li><strong>Dest MAC (6 byte) &amp; Src MAC (6 byte)</strong> + <strong>Type (2 byte)</strong> penunjuk protokol atas (<code>IPv4 = 0x0800</code>, <code>ARP = 0x0806</code>) + <strong>Payload (46-1500 byte)</strong> + <strong>CRC (4 byte)</strong>.</li>
+        <li>Bersifat <strong>connectionless</strong> (tanpa handshake NIC) dan <strong>unreliable</strong> (frame cacat CRC langsung dibuang tanpa ACK/NAK; pemulihan diserahkan ke TCP).</li>
+      </ul>
+    </li>
+    <li><strong>Algoritma Self-Learning Switch (Plug-and-Play, berlaku juga pada rangkaian switch hierarkis):</strong>
+      <ol>
+        <li><strong>Learning:</strong> Catat pasangan <code>(MAC Asal A, Port Masuk X, TTL)</code> ke dalam <em>Switch Table</em>.</li>
+        <li><strong>Lookup Tujuan:</strong> Cari MAC tujuan <code>B</code> di dalam <em>Switch Table</em>.</li>
+        <li><strong>Decision (Drop / Forward / Flood):</strong> Drop jika tujuan ada di <code>Port X</code> yang sama; Forward selektif ke <code>Port Y</code> jika ditemukan (<strong>Filtering</strong>); atau sebarkan ke seluruh port selain <code>Port X</code> (<strong>Flooding</strong>) jika belum tercatat atau broadcast.</li>
+      </ol>
+    </li>
+  </ul>
 </div>
 <div class="table-wrap">
   <table>
@@ -544,9 +692,17 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Apabila seluruh gedung kampus dihubungkan menggunakan switch biasa tanpa sekat, seluruh ribuan komputer berada dalam satu <strong>single broadcast domain</strong> yang sama: setiap pesan siaran ARP, DHCP, maupun <em>unknown MAC flooding</em> membanjiri semua ruangan, memicu masalah efisiensi, keamanan, dan privasi. Selain itu muncul masalah administratif: jika staf Teknik Informatika pindah ruangan dan mencolokkan kabel ke switch di gedung Teknik Elektro, ia ingin tetap tergabung secara logis ke jaringan TI.</p>
-  <p>Solusinya adalah <strong>Virtual LAN (VLAN)</strong>, yang mengonfigurasi perangkat lunak switch agar satu switch fisik beroperasi layaknya beberapa switch virtual terpisah. Pada <strong>Port-based VLAN</strong> (atau <em>MAC-based VLAN</em>), misalnya port 1-8 dimasukkan ke VLAN EE dan port 9-15 ke VLAN CS. Lalu lintas dari port 1-8 terisolasi hanya bisa menjangkau port 1-8; agar perangkat di VLAN EE bisa berbicara ke VLAN CS, paket <strong>wajib melewati Router Layer 3</strong> (di dunia nyata banyak vendor menjual switch dan router tergabung dalam satu boks <em>Layer-3 Switch</em>).</p>
-  <p>Bagaimana jika satu VLAN tersebar di beberapa switch fisik berbeda? Switch-switch tersebut dihubungkan melalui sebuah <strong>Trunk Port</strong> khusus. Karena <em>frame</em> yang melintasi kabel <em>trunk</em> membawa trafik gabungan dari berbagai VLAN, protokol <strong>IEEE 802.1Q</strong> menyisipkan bidang penanda tambahan sepanjang 4 byte di antara <em>Source MAC</em> dan <em>Type</em> pada frame yang keluar dari <em>trunk port</em>: 2 byte <strong>Tag Protocol Identifier (TPID)</strong> bernilai heksadesimal tetap <code>81-00</code> serta 2 byte <strong>Tag Control Information (TCI)</strong> yang memuat <strong>12-bit VLAN ID</strong> dan <strong>3-bit Priority</strong> (mirip ToS IP), diikuti <strong>penghitungan ulang nilai CRC</strong> (lalu tag tersebut dilepas kembali oleh switch penerima sebelum dikirim ke port akses pengguna). Untuk skala pusat data modern lintas kota di atas jaringan IP (Layer 3 <em>underlay</em>), digunakan teknik <strong>EVPN / VXLAN (RFC 7348)</strong> di mana titik ujung terowongan (<strong>VTEP</strong>) membungkus seluruh <em>frame</em> Ethernet di dalam segmen UDP dan datagram IP sehingga seolah-olah membentangkan jaringan Layer 2 melintasi Internet.</p>
+  <ul>
+    <li><strong>Masalah Single Broadcast Domain:</strong> Switch biasa tanpa sekat membuat seluruh gedung berbagi satu domain siaran ARP/DHCP (boros bandwidth, rawan privasi) serta menyulitkan perpindahan ruangan staf lintas gedung.</li>
+    <li><strong>Virtual LAN (VLAN):</strong> Mengonfigurasi satu switch fisik menjadi beberapa switch virtual terisolasi (misal <em>Port-based VLAN</em> atau <em>MAC-based VLAN</em>: Port 1-8 untuk VLAN EE, Port 9-15 untuk VLAN CS). Komunikasi antar-VLAN <strong>wajib melewati Router Layer 3</strong> (atau <em>Layer-3 Switch</em>).</li>
+    <li><strong>Trunk Port &amp; Tagging IEEE 802.1Q (Lintas Switch):</strong>
+      <ul>
+        <li>Switch terhubung melalui <strong>Trunk Port</strong> khusus dan menyisipkan header tambahan <strong>4 byte</strong> antara <em>Source MAC</em> dan <em>Type</em>.</li>
+        <li>Berisi 2 byte <strong>TPID</strong> bernilai tetap <code>81-00</code> dan 2 byte <strong>TCI</strong> (<strong>12-bit VLAN ID</strong> + <strong>3-bit Priority</strong>), disertai <strong>penghitungan ulang CRC</strong> (tag dilepas lagi sebelum masuk port akses).</li>
+      </ul>
+    </li>
+    <li><strong>EVPN / VXLAN (RFC 7348):</strong> Titik ujung terowongan (<strong>VTEP</strong>) membungkus seluruh <em>frame</em> Ethernet Layer 2 di dalam segmen UDP dan datagram IP sehingga LAN virtual dapat membentang antar-pusat data lintas kota.</li>
+  </ul>
 </div>
 `
       },
@@ -570,9 +726,18 @@ window.JARKOM_MODULES_2 = [
         ],
         html: `
 <div class="prose-block">
-  <p>Topik penutup Modul 13 menjembatani Layer 2 dan Layer 3 melalui teknologi <strong>MPLS (Multiprotocol Label Switching)</strong>. Gagasan awalnya terinspirasi dari jaringan sirkuit virtual: daripada setiap router di tulang punggung ISP yang padat harus melakukan pencarian prefiks terpanjang (<em>Longest Prefix Matching</em>) pada alamat IP 32-bit atau 128-bit yang rumit, router MPLS (disebut <strong>Label-Switched Router / LSR</strong>) cukup menyisipkan sebuah <em>header</em> tipis berukuran <strong>4 byte</strong> (sering dijuluki Layer 2.5) tepat di antara <em>header</em> Ethernet dan <em>header</em> IP saat paket masuk ke domain MPLS.</p>
-  <p>Isi <em>shim header</em> MPLS tersebut ringkas namun sangat kuat: <strong>20-bit Label</strong> sebagai pengenal tetap untuk pencocokan indeks tabel yang super cepat, <strong>3-bit Exp</strong> (untuk kelas prioritas QoS eksperimental), <strong>1-bit S</strong> (<em>Bottom of Stack</em> penanda bila ada tumpukan label), dan <strong>8-bit TTL</strong> (mencegah paket berputar selamanya). Di sepanjang inti jaringan, LSR hanya memeriksa nilai <em>in-label</em> di dalam <strong>MPLS Forwarding Table</strong> yang terpisah dari tabel IP, menukarnya dengan <em>out-label</em> baru (<em>label swapping</em>), dan mengirimkannya ke antarmuka keluar yang sesuai.</p>
-  <p>Selain kecepatan pencarian label berpanjang tetap, kekuatan sejati MPLS adalah kemampuannya melakukan <strong>Traffic Engineering</strong> dan <strong>Fast Reroute</strong> jauh sebelum era SDN populer. Jika pada IP routing murni rute dari R4 menuju A hanya ditentukan oleh alamat IP tujuan A saja (sehingga paket dari R5 dan R6 dipaksa melewati jalan yang sama), pada MPLS router pintu masuk R4 dapat memasang label berbeda berdasarkan kombinasi alamat sumber dan tujuan sehingga dua aliran ke tujuan A dapat dipisahkan melewati jalur fisik atas dan jalur fisik bawah sekaligus, lengkap dengan jalur cadangan yang sudah dihitung terlebih dahulu (<em>pre-computed backup paths</em>) apabila suatu tautan tiba-tiba putus. Agar jalur-jalur ini terbentuk, protokol <em>link-state flooding</em> (OSPF/IS-IS) dimodifikasi untuk ikut menyebarkan info kapasitas dan sisa <em>bandwidth</em> tautan, lalu router pintu masuk memakai protokol pensinyalan <strong>RSVP-TE</strong> untuk memasang entri tabel label di seluruh router hilir sepanjang lintasan.</p>
+  <ul>
+    <li><strong>Konsep MPLS (Layer 2.5):</strong> Menghindari pencarian LPM alamat IP 32/128-bit yang kompleks di inti ISP dengan menyisipkan <em>shim header</em> <strong>4 byte</strong> di antara <em>header</em> Ethernet dan <em>header</em> IP.</li>
+    <li><strong>4 Bidang Shim Header MPLS (4 Byte):</strong> <strong>20-bit Label</strong> (pengenal pencocokan tabel berpanjang tetap), <strong>3-bit Exp</strong> (kelas prioritas QoS), <strong>1-bit S</strong> (<em>Bottom of Stack</em>), dan <strong>8-bit TTL</strong> (mencegah loop).</li>
+    <li><strong>Label-Swapping di LSR (Label-Switched Router):</strong> LSR membaca <em>in-label</em> di <strong>MPLS Forwarding Table</strong>, menukarnya dengan <em>out-label</em> baru, lalu mengirimkannya ke interface keluar yang ditentukan.</li>
+    <li><strong>Traffic Engineering &amp; Fast Reroute:</strong>
+      <ul>
+        <li>Memungkinkan pemisahan dua aliran menuju tujuan yang sama (misal trafik dari R5 dan R6 lewat R4 menuju A) melalui jalur fisik berbeda berdasarkan kombinasi sumber+tujuan.</li>
+        <li>Mendukung jalur cadangan terhitung sebelumnya (<em>pre-computed backup paths</em>) saat link putus.</li>
+        <li>Didukung perluasan flooding OSPF/IS-IS (membawa info sisa bandwidth) dan protokol pensinyalan <strong>RSVP-TE</strong> untuk memasang entri label di router hilir.</li>
+      </ul>
+    </li>
+  </ul>
 </div>
 <div class="takeaway-box">
   <p class="takeaway-title">Inti Siap Ujian Modul 13</p>

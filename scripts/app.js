@@ -3,6 +3,7 @@
   'use strict';
 
   var MODULES = [].concat(window.JARKOM_MODULES_1 || [], window.JARKOM_MODULES_2 || []);
+  var PARAGRAPH_HTML = window.JARKOM_PARAGRAPH_HTML || {};
   var QUIZZES = window.JARKOM_QUIZ_DATA || [];
   var RADARS = window.JARKOM_ESSAY_RADAR || [];
   var DRILLS = window.JARKOM_DRILLS || { analytical: [], caseStudies: [] };
@@ -13,10 +14,16 @@
   var state = loadState();
   var activeLightboxTrigger = null;
   var activeQuizTab = {};
+  var activeModDoc = {};
+  var activeLibraryPdf = {
+    url: 'assets/docs/modul-integrasi-ringkasan.pdf',
+    title: 'Modul 08-13: Panduan Lengkap Integrasi UAS (PDF)'
+  };
 
   function loadState() {
     var def = {
       theme: 'light',
+      contentMode: 'diagram',
       view: 'home',
       activeSub: '',
       completed: {},
@@ -142,6 +149,7 @@
       '<ul class="nav-list">' +
       '  <li><button type="button" class="nav-item-btn ' + (state.view === 'quiz' ? 'is-active' : '') + '" data-nav="quiz"><span>Bedah 20 Soal Kuis ke Uraian</span><span class="sub-status">20</span></button></li>' +
       '  <li><button type="button" class="nav-item-btn ' + (state.view === 'practice' ? 'is-active' : '') + '" data-nav="practice"><span>Latihan Hitungan &amp; Studi Kasus</span><span class="sub-status">6</span></button></li>' +
+      '  <li><button type="button" class="nav-item-btn ' + (state.view === 'docs' ? 'is-active' : '') + '" data-nav="docs"><span>Sumber PDF Asli (PPT &amp; Modul)</span><span class="sub-status">13</span></button></li>' +
       '</ul>';
 
     nav.querySelectorAll('[data-nav]').forEach(function (btn) {
@@ -274,13 +282,16 @@
         ? 'Sudah Dikonfirmasi Paham'
         : (hasNextSub ? 'Aku Sudah Paham, Buka Sub-Topik Berikutnya' : 'Aku Sudah Paham, Tuntaskan ' + mod.code);
 
+      var isDiagramMode = state.contentMode !== 'paragraph';
+      var bodyHtml = isDiagramMode ? sub.html : (PARAGRAPH_HTML[sub.id] || sub.html);
+      var figsHtml = buildFiguresHtml(sub.figures, idx === 0);
+
       return '<section class="subtopic-card ' + (isDone ? 'is-completed' : '') + '" id="' + sub.id + '">' +
         '  <div class="subtopic-header">' +
         '    <h2>' + escapeHtml(sub.title) + '</h2>' +
         '    <span class="subtopic-badge ' + (isDone ? 'done' : '') + '">' + (isDone ? 'Status: Paham' : 'Status: Sedang Dipelajari') + '</span>' +
         '  </div>' +
-        sub.html +
-        buildFiguresHtml(sub.figures, idx === 0) +
+        (isDiagramMode ? (figsHtml + bodyHtml) : (bodyHtml + figsHtml)) +
         '  <div class="checkpoint-bar">' +
         '    <span style="font-size:0.9rem;color:var(--text-secondary);">Ringkasan Checkpoint: ' + escapeHtml(sub.summary) + '</span>' +
         '    <button type="button" class="btn ' + (isDone ? '' : 'btn-primary') + '" data-confirm-sub="' + sub.id + '"' + (isDone ? ' disabled' : '') + '>' + escapeHtml(confirmBtnLabel) + '</button>' +
@@ -305,6 +316,42 @@
         }).join('') + '</div>'
       : '';
 
+    var selectedDocKey = activeModDoc[mod.id] || '';
+    var pdfPanelHtml = '';
+    if (mod.docs) {
+      var docMap = {
+        summary: { url: mod.docs.summary, label: mod.docs.summaryLabel },
+        ppt: { url: mod.docs.ppt, label: mod.docs.pptLabel },
+        integrasi: { url: 'assets/docs/modul-integrasi-ringkasan.pdf', label: 'Modul 08-13: Panduan Lengkap UAS (PDF)' }
+      };
+      var activeDocObj = selectedDocKey ? docMap[selectedDocKey] : null;
+      pdfPanelHtml =
+        '<section class="pdf-panel" aria-label="Sumber PDF Asli Modul">' +
+        '  <div class="module-toolbar" style="border:none;padding:0;background:transparent;">' +
+        '    <div>' +
+        '      <strong style="display:block;font-size:0.95rem;">Sumber PDF Asli Modul Ini (PPT Dosen &amp; Modul Ringkasan)</strong>' +
+        '      <span class="quiz-links-inline">Buka pratinjau langsung di web atau unduh file PDF asli untuk dipelajari offline.</span>' +
+        '    </div>' +
+        '    <div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '      <button type="button" class="btn btn-sm ' + (selectedDocKey === 'summary' ? 'btn-primary' : '') + '" data-mod-pdf-tab="summary">Pratinjau Modul Ringkasan</button>' +
+        '      <button type="button" class="btn btn-sm ' + (selectedDocKey === 'ppt' ? 'btn-primary' : '') + '" data-mod-pdf-tab="ppt">Pratinjau PPT Dosen</button>' +
+        '      <button type="button" class="btn btn-sm ' + (selectedDocKey === 'integrasi' ? 'btn-primary' : '') + '" data-mod-pdf-tab="integrasi">Ringkasan Integrasi 08-13</button>' +
+        (activeDocObj ? '<button type="button" class="btn btn-sm" id="close-mod-pdf">Tutup Pratinjau</button>' : '') +
+        '    </div>' +
+        '  </div>' +
+        '  <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:0.84rem;">' +
+        '    <a class="btn btn-sm" href="' + escapeHtml(mod.docs.summary) + '" target="_blank" rel="noopener">Buka Ringkasan (Tab Baru)</a>' +
+        '    <a class="btn btn-sm" href="' + escapeHtml(mod.docs.summary) + '" download>Unduh Ringkasan</a>' +
+        '    <a class="btn btn-sm" href="' + escapeHtml(mod.docs.ppt) + '" target="_blank" rel="noopener">Buka PPT Dosen (Tab Baru)</a>' +
+        '    <a class="btn btn-sm" href="' + escapeHtml(mod.docs.ppt) + '" download>Unduh PPT Dosen</a>' +
+        '  </div>' +
+        (activeDocObj
+          ? '<p style="margin:12px 0 0;font-size:0.85rem;color:var(--text-secondary);">Menampilkan: <strong>' + escapeHtml(activeDocObj.label) + '</strong></p>' +
+            '<iframe class="pdf-viewer-frame" src="' + escapeHtml(activeDocObj.url) + '" title="' + escapeHtml(activeDocObj.label) + '"></iframe>'
+          : '') +
+        '</section>';
+    }
+
     mainEl.innerHTML =
       '<div class="module-banner">' +
       '  <span class="banner-kicker">MODUL PERSIAPAN UAS | ' + escapeHtml(mod.code) + ' | ESTIMASI ' + escapeHtml(mod.duration.toUpperCase()) + '</span>' +
@@ -315,11 +362,40 @@
       '<div class="page-header">' +
       '  <div class="module-toolbar">' +
       '    <span class="quiz-links-inline">Keterkaitan Kuis: <strong>' + escapeHtml(mod.quizRefs.join(', ')) + '</strong></span>' +
-      '    <button type="button" class="btn btn-sm" id="unlock-all-mod"' + (allDoneInMod ? ' disabled' : '') + '>Buka Semua Sub-Topik Modul Ini</button>' +
+      '    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+      '      <button type="button" class="btn btn-sm ' + (state.contentMode !== 'paragraph' ? 'btn-primary' : '') + '" data-content-mode="diagram">Mode Diagram &amp; Poin</button>' +
+      '      <button type="button" class="btn btn-sm ' + (state.contentMode === 'paragraph' ? 'btn-primary' : '') + '" data-content-mode="paragraph">Mode Paragraf</button>' +
+      '      <button type="button" class="btn btn-sm" id="unlock-all-mod"' + (allDoneInMod ? ' disabled' : '') + '>Buka Semua Sub-Topik Modul Ini</button>' +
+      '    </div>' +
       '  </div>' +
       '</div>' +
+      pdfPanelHtml +
       subtopicsHtml +
       nextActionHtml;
+
+    mainEl.querySelectorAll('[data-content-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.contentMode = btn.getAttribute('data-content-mode');
+        saveState();
+        renderAll();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-mod-pdf-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var key = btn.getAttribute('data-mod-pdf-tab');
+        activeModDoc[mod.id] = (activeModDoc[mod.id] === key) ? '' : key;
+        renderAll();
+      });
+    });
+
+    var closePdfBtn = mainEl.querySelector('#close-mod-pdf');
+    if (closePdfBtn) {
+      closePdfBtn.addEventListener('click', function () {
+        activeModDoc[mod.id] = '';
+        renderAll();
+      });
+    }
 
     if (window.JARKOM_SIMULATORS) {
       window.JARKOM_SIMULATORS.mountAllInElement(mainEl);
@@ -667,6 +743,91 @@
     });
   }
 
+  function renderDocsLibrary(mainEl) {
+    var rowsHtml = MODULES.map(function (m) {
+      if (!m.docs) return '';
+      var isSumActive = activeLibraryPdf.url === m.docs.summary;
+      var isPptActive = activeLibraryPdf.url === m.docs.ppt;
+      return '<tr>' +
+        '<td><strong>' + escapeHtml(m.code) + '</strong><br><span style="font-size:0.84rem;color:var(--text-secondary);">' + escapeHtml(m.title) + '</span></td>' +
+        '<td>' +
+        '  <div style="font-size:0.85rem;margin-bottom:6px;">' + escapeHtml(m.docs.summaryLabel) + '</div>' +
+        '  <div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+        '    <button type="button" class="btn btn-sm ' + (isSumActive ? 'btn-primary' : '') + '" data-lib-pdf="' + escapeHtml(m.docs.summary) + '" data-lib-title="' + escapeHtml(m.docs.summaryLabel) + '">Pratinjau</button>' +
+        '    <a class="btn btn-sm" href="' + escapeHtml(m.docs.summary) + '" target="_blank" rel="noopener">Tab Baru</a>' +
+        '    <a class="btn btn-sm" href="' + escapeHtml(m.docs.summary) + '" download>Unduh</a>' +
+        '  </div>' +
+        '</td>' +
+        '<td>' +
+        '  <div style="font-size:0.85rem;margin-bottom:6px;">' + escapeHtml(m.docs.pptLabel) + '</div>' +
+        '  <div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+        '    <button type="button" class="btn btn-sm ' + (isPptActive ? 'btn-primary' : '') + '" data-lib-pdf="' + escapeHtml(m.docs.ppt) + '" data-lib-title="' + escapeHtml(m.docs.pptLabel) + '">Pratinjau</button>' +
+        '    <a class="btn btn-sm" href="' + escapeHtml(m.docs.ppt) + '" target="_blank" rel="noopener">Tab Baru</a>' +
+        '    <a class="btn btn-sm" href="' + escapeHtml(m.docs.ppt) + '" download>Unduh</a>' +
+        '  </div>' +
+        '</td>' +
+        '</tr>';
+    }).join('');
+
+    var isIntActive = activeLibraryPdf.url === 'assets/docs/modul-integrasi-ringkasan.pdf';
+
+    mainEl.innerHTML =
+      '<div class="module-banner">' +
+      '  <span class="banner-kicker">PUSTAKA DOKUMEN ASLI | 13 FILE PDF LENGKAP</span>' +
+      '  <h1>Sumber PDF Asli: PPT Bapak Dosen &amp; Modul Ringkasan per Bab</h1>' +
+      '  <p class="banner-subtitle">Lihat langsung seluruh 6 slide presentasi dosen, 6 modul ringkasan per bab, dan 1 modul panduan integrasi UAS langsung dari browser atau unduh untuk belajar offline.</p>' +
+      '</div>' +
+      '<div class="pdf-panel" id="library-pdf-viewer">' +
+      '  <div class="module-toolbar" style="border:none;padding:0;background:transparent;">' +
+      '    <div>' +
+      '      <span class="quiz-links-inline">Sedang Ditampilkan:</span><br>' +
+      '      <strong>' + escapeHtml(activeLibraryPdf.title) + '</strong>' +
+      '    </div>' +
+      '    <div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+      '      <button type="button" class="btn btn-sm ' + (isIntActive ? 'btn-primary' : '') + '" data-lib-pdf="assets/docs/modul-integrasi-ringkasan.pdf" data-lib-title="Modul 08-13: Panduan Lengkap Integrasi UAS (PDF)">Pratinjau Panduan Integrasi (08-13)</button>' +
+      '      <a class="btn btn-sm" href="' + escapeHtml(activeLibraryPdf.url) + '" target="_blank" rel="noopener">Buka Tab Baru</a>' +
+      '      <a class="btn btn-sm" href="' + escapeHtml(activeLibraryPdf.url) + '" download>Unduh PDF Aktif</a>' +
+      '    </div>' +
+      '  </div>' +
+      '  <iframe class="pdf-viewer-frame" src="' + escapeHtml(activeLibraryPdf.url) + '" title="' + escapeHtml(activeLibraryPdf.title) + '"></iframe>' +
+      '</div>' +
+      '<div class="table-wrap">' +
+      '  <table>' +
+      '    <thead>' +
+      '      <tr><th>Modul</th><th>Modul Ringkasan per Bab (Dosen)</th><th>Slide Presentasi PPT (Dosen)</th></tr>' +
+      '    </thead>' +
+      '    <tbody>' +
+      '      <tr class="highlight-row">' +
+      '        <td><strong>INTEGRASI 08-13</strong><br><span style="font-size:0.84rem;color:var(--text-secondary);">Ringkasan Gabungan Seluruh Bab</span></td>' +
+      '        <td colspan="2">' +
+      '          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">' +
+      '            <span><strong>Modul 08-13: Panduan Lengkap Integrasi UAS (PDF)</strong></span>' +
+      '            <div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+      '              <button type="button" class="btn btn-sm ' + (isIntActive ? 'btn-primary' : '') + '" data-lib-pdf="assets/docs/modul-integrasi-ringkasan.pdf" data-lib-title="Modul 08-13: Panduan Lengkap Integrasi UAS (PDF)">Pratinjau</button>' +
+      '              <a class="btn btn-sm" href="assets/docs/modul-integrasi-ringkasan.pdf" target="_blank" rel="noopener">Tab Baru</a>' +
+      '              <a class="btn btn-sm" href="assets/docs/modul-integrasi-ringkasan.pdf" download>Unduh</a>' +
+      '            </div>' +
+      '          </div>' +
+      '        </td>' +
+      '      </tr>' +
+      rowsHtml +
+      '    </tbody>' +
+      '  </table>' +
+      '</div>';
+
+    mainEl.querySelectorAll('[data-lib-pdf]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activeLibraryPdf = {
+          url: btn.getAttribute('data-lib-pdf'),
+          title: btn.getAttribute('data-lib-title')
+        };
+        renderAll();
+        var viewer = document.getElementById('library-pdf-viewer');
+        if (viewer) viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
   function resetSearch() {
     state.searchQuery = '';
     if (state.view === 'search') state.view = 'home';
@@ -735,6 +896,8 @@
       renderQuizLab(mainEl);
     } else if (state.view === 'practice') {
       renderPractice(mainEl);
+    } else if (state.view === 'docs') {
+      renderDocsLibrary(mainEl);
     } else if (state.view === 'home') {
       renderHome(mainEl);
     } else {
