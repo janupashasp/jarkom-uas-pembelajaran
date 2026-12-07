@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diktat Interaktif UAS Jaringan Komputer (Modul 08-13 &amp; Lab Kuis-Uraian)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="styles/main.css">
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="scripts/data-images.js"></script>
+  <script defer src="scripts/data-modules-1.js"></script>
+  <script defer src="scripts/data-modules-2.js"></script>
+  <script defer src="scripts/data-quiz.js"></script>
+  <script defer src="scripts/simulators.js"></script>
+  <script defer src="scripts/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Langsung ke materi utama</a>
+
+  <header class="mobile-topbar">
+    <button type="button" class="btn btn-sm" id="mobile-menu-btn" aria-expanded="false" aria-controls="sidebar">Daftar Isi</button>
+    <p class="mobile-title">Diktat UAS Jarkom (08-13)</p>
+    <button type="button" class="btn btn-sm" data-theme-toggle aria-pressed="false">Mode Malam</button>
+  </header>
+
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi Modul &amp; Daftar Isi">
+      <div class="sidebar-header">
+        <span class="brand-mark">[DIKTAT JARKOM 08..13]</span>
+        <p class="brand-title">Persiapan UAS Jaringan Komputer</p>
+      </div>
+
+      <div class="sidebar-tools">
+        <form id="search-form" role="search">
+          <label class="search-label" for="global-search">Cari Istilah atau Nomor Soal</label>
+          <div class="search-row">
+            <input id="global-search" class="input-field" type="search" placeholder="Misal: Dijkstra, LPM, NAT">
+            <button type="submit" class="btn btn-sm btn-secondary">Cari</button>
+          </div>
+        </form>
+
+        <div class="theme-progress-row">
+          <span class="progress-pill" id="progress-pill">0 / 32 Sub-Topik</span>
+          <button type="button" class="btn btn-sm" data-theme-toggle aria-pressed="false">Mode Malam</button>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav" aria-label="Daftar Modul dan Sub-Topik"></nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="btn btn-sm" id="reset-progress-btn" style="flex:1;">Reset Progres</button>
+        <button type="button" class="btn btn-sm drawer-close-only" id="close-drawer-btn" aria-label="Tutup daftar isi">Tutup</button>
+      </div>
+    </aside>
+
+    <div class="main-workspace">
+      <main id="main-content" class="content-container" tabindex="-1">
+        <p>Memuat materi diktat dan simulator interaktif...</p>
+      </main>
+
+      <footer class="site-footer">
+        <span>Sumber Materi: Modul Integrasi Network Layer (08-13), Slide Kurose-Ross 9th Ed., &amp; Bank 20 Kuis.</span>
+        <span>Semua progres belajar dan tema tersimpan otomatis di peramban lokal.</span>
+      </footer>
+    </div>
+  </div>
+
+  <div class="lightbox" id="slide-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-dialog">
+      <div class="lightbox-bar">
+        <strong id="lightbox-title" style="font-size:0.95rem;">Pratinjau Gambar Slide</strong>
+        <button type="button" class="btn btn-sm" id="lightbox-close">Tutup (Esc)</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightbox-img" src="" alt="" width="1100" height="582">
+      </div>
+      <div class="lightbox-caption" id="lightbox-caption"></div>
+    </div>
+  </div>
+</body>
+</html>

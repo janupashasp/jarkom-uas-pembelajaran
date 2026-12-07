@@ -1,0 +1,810 @@
+// Pengendali Utama Aplikasi Diktat Interaktif UAS Jaringan Komputer
+(function () {
+  'use strict';
+
+  var MODULES = [].concat(window.JARKOM_MODULES_1 || [], window.JARKOM_MODULES_2 || []);
+  var QUIZZES = window.JARKOM_QUIZ_DATA || [];
+  var RADARS = window.JARKOM_ESSAY_RADAR || [];
+  var DRILLS = window.JARKOM_DRILLS || { analytical: [], caseStudies: [] };
+  var IMG_META = window.JARKOM_IMAGES || {};
+
+  var STORAGE_KEY = 'jarkom_uas_state_v1';
+
+  var state = loadState();
+  var activeLightboxTrigger = null;
+  var activeQuizTab = {};
+
+  function loadState() {
+    var def = {
+      theme: 'light',
+      view: 'home',
+      activeSub: '',
+      completed: {},
+      quizFilter: 'all',
+      searchQuery: '',
+      revealedCases: {},
+      revealedDrills: {}
+    };
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return def;
+      var parsed = JSON.parse(raw);
+      return Object.assign(def, parsed);
+    } catch (e) {
+      return def;
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Abaikan jika penyimpanan lokal diblokir
+    }
+  }
+
+  function getTotalSubtopics() {
+    return MODULES.reduce(function (acc, m) { return acc + m.subtopics.length; }, 0);
+  }
+
+  function getCompletedCount() {
+    var count = 0;
+    MODULES.forEach(function (m) {
+      m.subtopics.forEach(function (s) {
+        if (state.completed[s.id]) count++;
+      });
+    });
+    return count;
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    var btns = document.querySelectorAll('[data-theme-toggle]');
+    btns.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', state.theme === 'dark' ? 'true' : 'false');
+      btn.textContent = state.theme === 'dark' ? 'Mode Terang' : 'Mode Malam';
+    });
+  }
+
+  function renderMath(target) {
+    if (typeof window.renderMathInElement === 'function' && target) {
+      window.renderMathInElement(target, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false
+      });
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function buildFiguresHtml(figures, isFirstBlock) {
+    if (!figures || !figures.length) return '';
+    var items = figures.map(function (fig, idx) {
+      var meta = IMG_META[fig.file] || { w: 1100, h: 582 };
+      var priorityAttr = (isFirstBlock && idx === 0) ? 'fetchpriority="high"' : 'loading="lazy"';
+      return '<figure class="slide-figure">' +
+        '  <button type="button" class="figure-img-btn" data-zoom-file="' + escapeHtml(fig.file) + '" data-zoom-title="' + escapeHtml(fig.title) + '" data-zoom-caption="' + escapeHtml(fig.caption) + '" aria-label="Perbesar gambar: ' + escapeHtml(fig.title) + '">' +
+        '    <img src="assets/slides/' + escapeHtml(fig.file) + '" width="' + meta.w + '" height="' + meta.h + '" alt="' + escapeHtml(fig.alt) + '" ' + priorityAttr + ' onerror="this.parentNode.innerHTML=\'<div class=img-error-fallback>Gambar tidak dapat dimuat: ' + escapeHtml(fig.file) + '</div>\'">' +
+        '  </button>' +
+        '  <figcaption><strong>' + escapeHtml(fig.title) + '</strong>' + escapeHtml(fig.caption) + '</figcaption>' +
+        '</figure>';
+    }).join('');
+    return '<div class="figures-grid">' + items + '</div>';
+  }
+
+  function renderSidebar() {
+    var done = getCompletedCount();
+    var total = getTotalSubtopics();
+    var pill = document.getElementById('progress-pill');
+    if (pill) pill.textContent = done + ' / ' + total + ' Sub-Topik';
+
+    var nav = document.getElementById('sidebar-nav');
+    if (!nav) return;
+
+    var modItems = MODULES.map(function (m) {
+      var isActiveMod = state.view === m.id;
+      var modDone = m.subtopics.filter(function (s) { return !!state.completed[s.id]; }).length;
+      var subHtml = '';
+      if (isActiveMod) {
+        subHtml = '<ul class="nav-sub-list">' + m.subtopics.map(function (s) {
+          var isDone = !!state.completed[s.id];
+          var isCur = state.activeSub === s.id;
+          return '<li><button type="button" class="nav-sub-btn ' + (isDone ? 'is-done-sub ' : '') + (isCur ? 'is-active-sub' : '') + '" data-jump-mod="' + m.id + '" data-jump-sub="' + s.id + '">' +
+            '<span>' + escapeHtml(s.title) + '</span>' +
+            '<span class="sub-status">' + (isDone ? '[OK]' : '') + '</span>' +
+            '</button></li>';
+        }).join('') + '</ul>';
+      }
+      return '<li>' +
+        '<button type="button" class="nav-item-btn ' + (isActiveMod ? 'is-active' : '') + '" data-nav="' + m.id + '">' +
+        '  <span>' + escapeHtml(m.code) + ': ' + escapeHtml(m.title.split(':')[0]) + '</span>' +
+        '  <span class="sub-status">' + modDone + '/' + m.subtopics.length + '</span>' +
+        '</button>' + subHtml + '</li>';
+    }).join('');
+
+    nav.innerHTML =
+      '<div class="nav-group-label">Peta Belajar</div>' +
+      '<ul class="nav-list">' +
+      '  <li><button type="button" class="nav-item-btn ' + (state.view === 'home' ? 'is-active' : '') + '" data-nav="home"><span>Beranda &amp; Rencana 1/2 Malam</span></button></li>' +
+      '</ul>' +
+      '<div class="nav-group-label">Materi Lengkap (Modul 08-13)</div>' +
+      '<ul class="nav-list">' + modItems + '</ul>' +
+      '<div class="nav-group-label">Lab Ujian &amp; Latihan</div>' +
+      '<ul class="nav-list">' +
+      '  <li><button type="button" class="nav-item-btn ' + (state.view === 'quiz' ? 'is-active' : '') + '" data-nav="quiz"><span>Bedah 20 Soal Kuis ke Uraian</span><span class="sub-status">20</span></button></li>' +
+      '  <li><button type="button" class="nav-item-btn ' + (state.view === 'practice' ? 'is-active' : '') + '" data-nav="practice"><span>Latihan Hitungan &amp; Studi Kasus</span><span class="sub-status">6</span></button></li>' +
+      '</ul>';
+
+    nav.querySelectorAll('[data-nav]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.view = btn.getAttribute('data-nav');
+        state.activeSub = '';
+        saveState();
+        closeDrawer();
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      });
+    });
+
+    nav.querySelectorAll('[data-jump-sub]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var modId = btn.getAttribute('data-jump-mod');
+        var subId = btn.getAttribute('data-jump-sub');
+        state.view = modId;
+        state.activeSub = subId;
+        // Sidebar bebas lompat: pastikan sub-topik tujuan beserta prasyaratnya dapat langsung dibaca
+        var mod = MODULES.find(function (m) { return m.id === modId; });
+        if (mod) {
+          var idx = mod.subtopics.findIndex(function (s) { return s.id === subId; });
+          for (var i = 0; i < idx; i++) {
+            state.completed[mod.subtopics[i].id] = true;
+          }
+        }
+        saveState();
+        closeDrawer();
+        renderAll();
+        setTimeout(function () {
+          var el = document.getElementById(subId);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 40);
+      });
+    });
+  }
+
+  function renderHome(mainEl) {
+    var done = getCompletedCount();
+    var total = getTotalSubtopics();
+    mainEl.innerHTML =
+      '<div class="page-header">' +
+      '  <span class="module-kicker">PERSIAPAN UAS JARINGAN KOMPUTER (MODUL 08-13)</span>' +
+      '  <h1>Diktat Kebut 1/2 Malam: Paham Fundamental, Visualisasi Slide, &amp; Bedah 20 Kuis ke Uraian</h1>' +
+      '  <p class="lead-text">Materi di ruang belajar ini merangkum utuh 12 halaman Modul Ringkasan, 296 halaman slide kuliah Kurose-Ross (Modul 08 sampai 13), serta 20 soal kuis dosen. Setiap sub-topik dibuka bertahap lewat tombol konfirmasi agar kamu fokus menuntaskan satu konsep sebelum melompat ke konsep berikutnya, namun daftar isi di samping tetap bisa diklik kapan saja untuk meninjau topik tertentu.</p>' +
+      '</div>' +
+      '<div class="home-summary-grid">' +
+      '  <div class="summary-box">' +
+      '    <h2>Progres Belajar Kamu Saat Ini</h2>' +
+      '    <p>Tercatat <strong>' + done + ' dari ' + total + ' sub-topik</strong> telah kamu konfirmasi paham. Lanjutkan sesuai peta waktu di bawah atau langsung bedah pola soal uraian dari 20 kuis dosen.</p>' +
+      '    <button type="button" class="btn btn-primary" data-go="m08">Mulai dari Modul 08</button>' +
+      '  </div>' +
+      '  <div class="summary-box">' +
+      '    <h2>Fokus Soal Uraian &amp; Jebakan Kuis</h2>' +
+      '    <p>Di Lab Bedah 20 Kuis, setiap soal pilihan ganda dibongkar beserta 3 opsi pengecohnya, prediksi mutasi soal uraian dosen, dan contoh jawaban poin penuh.</p>' +
+      '    <button type="button" class="btn btn-secondary" data-go="quiz">Buka Lab Bedah 20 Kuis</button>' +
+      '  </div>' +
+      '</div>' +
+      '<h2>Peta Rencana Belajar 300 Menit (5 Jam Efektif)</h2>' +
+      '<div class="study-roadmap">' +
+      '  <div class="roadmap-block">' +
+      '    <div class="roadmap-time">Menit 0-60</div>' +
+      '    <div class="roadmap-desc"><h3>Blok 1: Arsitektur Router, LPM, ARP, &amp; Switch L2 (Modul 08 + 13.3-13.4)</h3><p>Mengamankan pondasi bagi 11 dari 20 soal kuis (Soal 1, 2, 3, 7, 8, 9, 12, 13, 15, 16, 17, 20) sekaligus melatih pelacakan paket cold start lintas dua subnet.</p></div>' +
+      '    <button type="button" class="btn btn-sm" data-go="m08">Buka Modul 08</button>' +
+      '  </div>' +
+      '  <div class="roadmap-block">' +
+      '    <div class="roadmap-time">Menit 60-115</div>' +
+      '    <div class="roadmap-desc"><h3>Blok 2: IPv4/IPv6, Subnetting CIDR, DHCP, NAT, &amp; OpenFlow (Modul 09)</h3><p>Menguasai hitung-hitungan CIDR, 4 tahap DORA, tabel translasi IP+Port pada NAT, Tunneling IPv6-in-IPv4, Match+Action OpenFlow, dan End-to-End Argument.</p></div>' +
+      '    <button type="button" class="btn btn-sm" data-go="m09">Buka Modul 09</button>' +
+      '  </div>' +
+      '  <div class="roadmap-block">' +
+      '    <div class="roadmap-time">Menit 115-170</div>' +
+      '    <div class="roadmap-desc"><h3>Blok 3: Algoritma Dijkstra, Bellman-Ford, OSPF, &amp; BGP (Modul 10 + 11)</h3><p>Mengamankan 8 soal kuis (Soal 4, 5, 6, 10, 11, 14, 18, 19) plus materi hitungan wajib UAS: Graf Kuis vs Graf Slide, Count-to-Infinity, Poisoned Reverse, dan Hot Potato.</p></div>' +
+      '    <button type="button" class="btn btn-sm" data-go="m10">Buka Modul 10</button>' +
+      '  </div>' +
+      '  <div class="roadmap-block">' +
+      '    <div class="roadmap-time">Menit 170-215</div>' +
+      '    <div class="roadmap-desc"><h3>Blok 4: SDN, Traceroute ICMP, SNMP/NETCONF, Multiple Access, VLAN, &amp; MPLS (Modul 12 + 13)</h3><p>Menuntaskan alur link failure SDN, Traceroute Type 11/Type 3, Atomic Commit NETCONF/YANG, CSMA/CD Backoff, Slotted ALOHA, 802.1Q, VXLAN, dan MPLS.</p></div>' +
+      '    <button type="button" class="btn btn-sm" data-go="m12">Buka Modul 12</button>' +
+      '  </div>' +
+      '  <div class="roadmap-block">' +
+      '    <div class="roadmap-time">Menit 215-300</div>' +
+      '    <div class="roadmap-desc"><h3>Blok 5: Bedah 20 Soal Kuis &amp; Latihan Perhitungan Analitikal / Studi Kasus</h3><p>Drilling aktif menuliskan variasi soal uraian dosen dan mengecek ketelitian angka menggunakan simulator dan kalkulator latihan.</p></div>' +
+      '    <button type="button" class="btn btn-sm btn-primary" data-go="practice">Mulai Latihan</button>' +
+      '  </div>' +
+      '</div>';
+
+    mainEl.querySelectorAll('[data-go]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.view = b.getAttribute('data-go');
+        saveState();
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      });
+    });
+  }
+
+  function renderModule(mainEl, mod) {
+    var modIndex = MODULES.findIndex(function (m) { return m.id === mod.id; });
+    var nextMod = MODULES[modIndex + 1] || null;
+    var allDoneInMod = mod.subtopics.every(function (s) { return !!state.completed[s.id]; });
+
+    var subtopicsHtml = mod.subtopics.map(function (sub, idx) {
+      var prevDone = idx === 0 ? true : !!state.completed[mod.subtopics[idx - 1].id];
+      var isDone = !!state.completed[sub.id];
+      var isUnlocked = prevDone || isDone || state.activeSub === sub.id;
+
+      if (!isUnlocked) {
+        return '<section class="subtopic-card is-locked" id="' + sub.id + '" aria-label="' + escapeHtml(sub.title) + '">' +
+          '  <div class="subtopic-header">' +
+          '    <h2>' + escapeHtml(sub.title) + '</h2>' +
+          '    <span class="subtopic-badge">Menunggu Konfirmasi Sub-Topik Sebelumnya</span>' +
+          '  </div>' +
+          '  <div class="locked-notice">' +
+          '    <span>Selesaikan dan klik tombol konfirmasi paham pada sub-topik sebelumnya untuk membuka bagian ini secara bertahap, atau buka langsung bila sedang mode review cepat.</span>' +
+          '    <button type="button" class="btn btn-sm" data-force-open="' + sub.id + '">Buka Sub-Topik Ini</button>' +
+          '  </div>' +
+          '</section>';
+      }
+
+      var hasNextSub = idx < mod.subtopics.length - 1;
+      var confirmBtnLabel = isDone
+        ? 'Sudah Dikonfirmasi Paham'
+        : (hasNextSub ? 'Aku Sudah Paham, Buka Sub-Topik Berikutnya' : 'Aku Sudah Paham, Tuntaskan ' + mod.code);
+
+      return '<section class="subtopic-card ' + (isDone ? 'is-completed' : '') + '" id="' + sub.id + '">' +
+        '  <div class="subtopic-header">' +
+        '    <h2>' + escapeHtml(sub.title) + '</h2>' +
+        '    <span class="subtopic-badge ' + (isDone ? 'done' : '') + '">' + (isDone ? 'Status: Paham' : 'Status: Sedang Dipelajari') + '</span>' +
+        '  </div>' +
+        sub.html +
+        buildFiguresHtml(sub.figures, idx === 0) +
+        '  <div class="checkpoint-bar">' +
+        '    <span style="font-size:0.9rem;color:var(--text-secondary);">Ringkasan Checkpoint: ' + escapeHtml(sub.summary) + '</span>' +
+        '    <button type="button" class="btn ' + (isDone ? '' : 'btn-primary') + '" data-confirm-sub="' + sub.id + '"' + (isDone ? ' disabled' : '') + '>' + escapeHtml(confirmBtnLabel) + '</button>' +
+        '  </div>' +
+        '</section>';
+    }).join('');
+
+    var nextActionHtml = '<div class="checkpoint-bar" style="margin-top:12px;">' +
+      (nextMod
+        ? '<button type="button" class="btn btn-primary" data-go="' + nextMod.id + '">Lanjut ke ' + escapeHtml(nextMod.code) + ': ' + escapeHtml(nextMod.title.split(':')[0]) + '</button>'
+        : '<button type="button" class="btn btn-primary" data-go="quiz">Lanjut ke Lab Bedah 20 Soal Kuis</button>') +
+      '<button type="button" class="btn" data-go="practice">Buka Latihan Hitungan &amp; Studi Kasus</button>' +
+      '</div>';
+
+    mainEl.innerHTML =
+      '<div class="page-header">' +
+      '  <span class="module-kicker">' + escapeHtml(mod.code) + ' | Estimasi ' + escapeHtml(mod.duration) + '</span>' +
+      '  <h1>' + escapeHtml(mod.title) + '</h1>' +
+      '  <p class="lead-text">' + escapeHtml(mod.intro) + '</p>' +
+      '  <div class="module-toolbar">' +
+      '    <span class="quiz-links-inline">Keterkaitan Kuis: <strong>' + escapeHtml(mod.quizRefs.join(', ')) + '</strong></span>' +
+      '    <button type="button" class="btn btn-sm" id="unlock-all-mod"' + (allDoneInMod ? ' disabled' : '') + '>Buka Semua Sub-Topik Modul Ini</button>' +
+      '  </div>' +
+      '</div>' +
+      subtopicsHtml +
+      nextActionHtml;
+
+    if (window.JARKOM_SIMULATORS) {
+      window.JARKOM_SIMULATORS.mountAllInElement(mainEl);
+    }
+
+    mainEl.querySelectorAll('[data-confirm-sub]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-confirm-sub');
+        state.completed[id] = true;
+        var curIdx = mod.subtopics.findIndex(function (s) { return s.id === id; });
+        var nextSub = mod.subtopics[curIdx + 1];
+        state.activeSub = nextSub ? nextSub.id : id;
+        saveState();
+        renderAll();
+        if (nextSub) {
+          setTimeout(function () {
+            var el = document.getElementById(nextSub.id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 40);
+        }
+      });
+    });
+
+    mainEl.querySelectorAll('[data-force-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-force-open');
+        var idx = mod.subtopics.findIndex(function (s) { return s.id === id; });
+        for (var i = 0; i < idx; i++) {
+          state.completed[mod.subtopics[i].id] = true;
+        }
+        state.activeSub = id;
+        saveState();
+        renderAll();
+      });
+    });
+
+    var unlockAllBtn = mainEl.querySelector('#unlock-all-mod');
+    if (unlockAllBtn) {
+      unlockAllBtn.addEventListener('click', function () {
+        mod.subtopics.forEach(function (s) { state.completed[s.id] = true; });
+        saveState();
+        renderAll();
+      });
+    }
+
+    mainEl.querySelectorAll('[data-go]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.view = btn.getAttribute('data-go');
+        state.activeSub = '';
+        saveState();
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      });
+    });
+  }
+
+  function renderQuizLab(mainEl) {
+    var filters = [
+      { key: 'all', label: 'Semua 20 Soal' },
+      { key: 'router-lpm', label: 'Modul 08: Router & LPM (1, 9, 15, 20)' },
+      { key: 'routing-algo', label: 'Modul 10: Dijkstra (4, 14, 18, 19)' },
+      { key: 'bgp-ospf', label: 'Modul 11: BGP & Policy (5, 6, 10, 11)' },
+      { key: 'arp-switch', label: 'Modul 13: ARP, DNS & Switch (2, 3, 7, 8, 12, 13, 16, 17)' }
+    ];
+
+    var filtered = QUIZZES.filter(function (q) {
+      return state.quizFilter === 'all' || q.cluster === state.quizFilter;
+    });
+
+    var filterHtml = '<div class="quiz-filter-bar" role="group" aria-label="Filter klaster kuis">' +
+      filters.map(function (f) {
+        return '<button type="button" class="filter-chip ' + (state.quizFilter === f.key ? 'is-active' : '') + '" data-qfilter="' + f.key + '">' + escapeHtml(f.label) + '</button>';
+      }).join('') + '</div>';
+
+    var cardsHtml = filtered.map(function (q) {
+      var tab = activeQuizTab[q.num] || 'answer';
+      var panelContent = '';
+      if (tab === 'answer') {
+        panelContent = '<p><strong>Mengapa Jawaban Ini Benar:</strong> ' + escapeHtml(q.whyCorrect) + '</p>';
+      } else if (tab === 'distractors') {
+        panelContent = '<p><strong>Anatomi Jebakan Opsi Salah (Cara Dosen Membuat Pengecoh):</strong> ' + escapeHtml(q.distractors) + '</p>';
+      } else if (tab === 'essay') {
+        panelContent = '<p><strong>Prediksi Variasi Soal Uraian UAS:</strong></p><ol style="margin:6px 0 0;padding-left:20px;">' +
+          q.essayPredictions.map(function (ep) { return '<li style="margin-bottom:6px;">' + escapeHtml(ep) + '</li>'; }).join('') +
+          '</ol>';
+      } else {
+        panelContent = '<p><strong>Contoh Jawaban Uraian Poin Penuh (Standar Dosen):</strong></p><p>' + escapeHtml(q.modelAnswer) + '</p>';
+      }
+
+      var optsHtml = q.options.map(function (o) {
+        return '<li class="quiz-option ' + (o.correct ? 'is-correct' : '') + '"><strong>' + o.key + '.</strong> ' + escapeHtml(o.text) + (o.correct ? ' <strong>[BENAR]</strong>' : '') + '</li>';
+      }).join('');
+
+      return '<article class="quiz-card" id="quiz-' + q.num + '">' +
+        '  <div class="quiz-meta">' +
+        '    <span class="quiz-num">SOAL KUIS #' + q.num + '</span>' +
+        '    <span class="subtopic-badge">' + escapeHtml(q.clusterLabel) + '</span>' +
+        '  </div>' +
+        '  <p class="quiz-question">' + escapeHtml(q.question) + '</p>' +
+        '  <ul class="quiz-options">' + optsHtml + '</ul>' +
+        '  <div class="quiz-tabs" role="tablist" aria-label="Analisis Soal ' + q.num + '">' +
+        '    <button type="button" class="quiz-tab-btn ' + (tab === 'answer' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="answer">1. Penjelasan Jawaban</button>' +
+        '    <button type="button" class="quiz-tab-btn ' + (tab === 'distractors' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="distractors">2. Bedah 3 Pengecoh</button>' +
+        '    <button type="button" class="quiz-tab-btn ' + (tab === 'essay' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="essay">3. Prediksi Soal Uraian</button>' +
+        '    <button type="button" class="quiz-tab-btn ' + (tab === 'model' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="model">4. Jawaban Uraian Poin Penuh</button>' +
+        '  </div>' +
+        '  <div class="quiz-panel">' + panelContent + '</div>' +
+        '</article>';
+    }).join('');
+
+    var radarHtml = '<section style="margin-top:40px;">' +
+      '<h2>Radar Soal Uraian Tambahan (Materi Slide yang Belum Muncul di 20 Kuis)</h2>' +
+      '<p class="lead-text" style="margin-bottom:18px;">Selain memodifikasi 20 soal kuis di atas menjadi soal uraian, dosen kerap mengambil topik besar dari slide perkuliahan yang belum sempat diujikan di pilihan ganda kuis.</p>' +
+      RADARS.map(function (r) {
+        return '<div class="drill-card">' +
+          '<h3 style="margin-top:0;">' + escapeHtml(r.title) + '</h3>' +
+          '<p><strong>Alasan Peluang Tinggi:</strong> ' + escapeHtml(r.reason) + '</p>' +
+          '<p style="margin-bottom:0;"><strong>Contoh Soal Uraian:</strong> ' + escapeHtml(r.prompt) + '</p>' +
+          '</div>';
+      }).join('') +
+      '</section>';
+
+    mainEl.innerHTML =
+      '<div class="page-header">' +
+      '  <span class="module-kicker">LABORATORIUM BEDAH KUIS KE UJIAN URAIAN</span>' +
+      '  <h1>Bedah Tuntas 20 Soal Kuis, Anatomi Pengecoh, &amp; Prediksi Uraian Dosen</h1>' +
+      '  <p class="lead-text">Pilih klaster topik di bawah atau jelajahi seluruh 20 soal secara berurutan. Setiap soal dilengkapi analisis mengapa opsi salah dibuat demikian dan bagaimana soal itu bermutasi menjadi pertanyaan uraian di kertas UAS.</p>' +
+      '</div>' +
+      filterHtml +
+      cardsHtml +
+      radarHtml;
+
+    mainEl.querySelectorAll('[data-qfilter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.quizFilter = btn.getAttribute('data-qfilter');
+        saveState();
+        renderAll();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-qtab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var num = Number(btn.getAttribute('data-qnum'));
+        activeQuizTab[num] = btn.getAttribute('data-qtab');
+        renderAll();
+      });
+    });
+  }
+
+  function renderPractice(mainEl) {
+    var analyticalHtml = DRILLS.analytical.map(function (d) {
+      var revealed = !!state.revealedDrills[d.id];
+      var inputsHtml = d.fields.map(function (f) {
+        return '<div class="drill-field-group">' +
+          '  <label for="' + d.id + '-' + f.key + '">' + escapeHtml(f.label) + (f.unit ? ' (' + escapeHtml(f.unit) + ')' : '') + '</label>' +
+          '  <input id="' + d.id + '-' + f.key + '" class="input-field mono-input" type="text" inputmode="decimal" placeholder="Isi angka jawaban">' +
+          '</div>';
+      }).join('');
+
+      return '<article class="drill-card" id="' + d.id + '">' +
+        '  <h3 style="margin-top:0;">' + escapeHtml(d.title) + '</h3>' +
+        '  <p>' + d.statement + '</p>' +
+        '  <form class="drill-form" data-drill-id="' + d.id + '" novalidate>' +
+        '    <div class="drill-input-row">' + inputsHtml + '</div>' +
+        '    <div class="sim-controls">' +
+        '      <button type="submit" class="btn btn-primary">Periksa Hitungan</button>' +
+        '      <button type="button" class="btn" data-toggle-drill="' + d.id + '">' + (revealed ? 'Sembunyikan Langkah Rumus' : 'Buka Langkah Rumus &amp; Kunci') + '</button>' +
+        '    </div>' +
+        '    <div class="drill-feedback" id="fb-' + d.id + '"></div>' +
+        '  </form>' +
+        (revealed ? '<div class="solution-reveal">' + d.solutionHtml + '</div>' : '') +
+        '</article>';
+    }).join('');
+
+    var casesHtml = DRILLS.caseStudies.map(function (c) {
+      var open = !!state.revealedCases[c.id];
+      return '<article class="drill-card" id="' + c.id + '">' +
+        '  <h3 style="margin-top:0;">' + escapeHtml(c.title) + '</h3>' +
+        '  <p>' + c.scenario + '</p>' +
+        '  <div class="drill-field-group" style="margin:12px 0;">' +
+        '    <label for="ans-' + c.id + '">Catatan Draf Jawaban Uraian Kamu (Opsional untuk Latihan)</label>' +
+        '    <textarea id="ans-' + c.id + '" class="input-field" rows="3" placeholder="Tulis poin-poin langkah atau rincian jawabanmu di sini sebelum membuka rubrik dosen..."></textarea>' +
+        '  </div>' +
+        '  <button type="button" class="btn btn-secondary" data-toggle-case="' + c.id + '">' + (open ? 'Tutup Kunci &amp; Rubrik Poin' : 'Buka Kunci &amp; Rubrik Poin Penuh') + '</button>' +
+        (open ? '<div class="solution-reveal">' + c.rubricHtml + '</div>' : '') +
+        '</article>';
+    }).join('');
+
+    mainEl.innerHTML =
+      '<div class="page-header">' +
+      '  <span class="module-kicker">BANK LATIHAN ANALITIKAL &amp; STUDI KASUS</span>' +
+      '  <h1>Set A: Perhitungan Analitikal &amp; Set B: Studi Kasus Uraian Terpadu</h1>' +
+      '  <p class="lead-text">Uji ketelitian angka dan struktur penjelasan uraian kamu sebelum masuk ruang ujian. Seluruh perhitungan dilengkapi penurunan langkah rumus LaTeX lengkap beserta keterangan simbolnya.</p>' +
+      '</div>' +
+      '<h2>Set Latihan A: Perhitungan Analitikal (Buffer, WFQ, CIDR, &amp; CSMA/CD Backoff)</h2>' +
+      analyticalHtml +
+      '<h2 style="margin-top:36px;">Set Latihan B: Studi Kasus Uraian Komprehensif</h2>' +
+      casesHtml;
+
+    mainEl.querySelectorAll('.drill-form').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = form.getAttribute('data-drill-id');
+        var drill = DRILLS.analytical.find(function (x) { return x.id === id; });
+        var fb = document.getElementById('fb-' + id);
+        if (!drill || !fb) return;
+
+        var errors = [];
+        var allMatch = true;
+        drill.fields.forEach(function (f) {
+          var inputEl = document.getElementById(id + '-' + f.key);
+          var raw = (inputEl ? inputEl.value : '').trim().replace(',', '.');
+          if (!raw) {
+            errors.push(f.label + ' masih kosong.');
+            allMatch = false;
+            return;
+          }
+          var val = Number(raw);
+          if (isNaN(val)) {
+            errors.push(f.label + ' harus berupa angka valid.');
+            allMatch = false;
+            return;
+          }
+          if (Math.abs(val - f.expected) > 0.05) {
+            errors.push(f.label + ' belum tepat (jawabanmu: ' + raw + ').');
+            allMatch = false;
+          }
+        });
+
+        if (allMatch) {
+          fb.innerHTML = '<div class="feedback-ok">Seluruh hitungan tepat! Kamu bisa membuka langkah penulisan rumus lengkap untuk memastikan penyajian di lembar uraian sudah rapi.</div>';
+        } else {
+          fb.innerHTML = '<div class="error-msg" role="alert">' + errors.map(escapeHtml).join(' ') + '</div>';
+        }
+      });
+    });
+
+    mainEl.querySelectorAll('[data-toggle-drill]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-toggle-drill');
+        state.revealedDrills[id] = !state.revealedDrills[id];
+        saveState();
+        renderAll();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-toggle-case]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-toggle-case');
+        state.revealedCases[id] = !state.revealedCases[id];
+        saveState();
+        renderAll();
+      });
+    });
+  }
+
+  function renderSearchResults(mainEl) {
+    var q = state.searchQuery.trim().toLowerCase();
+    var subMatches = [];
+    MODULES.forEach(function (m) {
+      m.subtopics.forEach(function (s) {
+        var hay = (m.code + ' ' + s.title + ' ' + s.summary + ' ' + s.html).toLowerCase();
+        if (hay.indexOf(q) !== -1) {
+          subMatches.push({ mod: m, sub: s });
+        }
+      });
+    });
+
+    var quizMatches = QUIZZES.filter(function (qz) {
+      var hay = (qz.question + ' ' + qz.whyCorrect + ' ' + qz.distractors + ' ' + qz.modelAnswer).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    if (!subMatches.length && !quizMatches.length) {
+      mainEl.innerHTML =
+        '<div class="page-header">' +
+        '  <span class="module-kicker">PENCARIAN CEPAT MATERI &amp; KUIS</span>' +
+        '  <h1>Hasil Pencarian: "' + escapeHtml(state.searchQuery) + '"</h1>' +
+        '</div>' +
+        '<div class="empty-state">' +
+        '  <p>Tidak ditemukan materi modul maupun soal kuis untuk kata kunci <strong>"' + escapeHtml(state.searchQuery) + '"</strong>. Coba istilah yang lebih ringkas seperti <em>Dijkstra</em>, <em>Hot Potato</em>, <em>TCAM</em>, <em>DORA</em>, <em>NAT</em>, atau <em>802.1Q</em>.</p>' +
+        '  <button type="button" class="btn btn-primary" id="reset-search-btn">Reset Pencarian</button>' +
+        '</div>';
+      mainEl.querySelector('#reset-search-btn').addEventListener('click', resetSearch);
+      return;
+    }
+
+    var subHtml = subMatches.map(function (item) {
+      return '<div class="summary-box" style="margin-bottom:12px;">' +
+        '<span class="subtopic-badge">' + escapeHtml(item.mod.code) + '</span>' +
+        '<h3 style="margin:4px 0 6px;">' + escapeHtml(item.sub.title) + '</h3>' +
+        '<p style="margin:0 0 12px;">' + escapeHtml(item.sub.summary) + '</p>' +
+        '<button type="button" class="btn btn-sm btn-secondary" data-open-sub="' + item.mod.id + ':' + item.sub.id + '">Buka Sub-Topik Ini</button>' +
+        '</div>';
+    }).join('');
+
+    var qHtml = quizMatches.map(function (qz) {
+      return '<div class="summary-box" style="margin-bottom:12px;">' +
+        '<span class="subtopic-badge">SOAL KUIS #' + qz.num + '</span>' +
+        '<p style="margin:6px 0 10px;color:var(--text-primary);font-weight:600;">' + escapeHtml(qz.question) + '</p>' +
+        '<button type="button" class="btn btn-sm btn-secondary" data-open-quiz="' + qz.num + '">Lihat Bedah Soal #' + qz.num + '</button>' +
+        '</div>';
+    }).join('');
+
+    mainEl.innerHTML =
+      '<div class="page-header">' +
+      '  <span class="module-kicker">PENCARIAN CEPAT MATERI &amp; KUIS</span>' +
+      '  <h1>Ditemukan ' + (subMatches.length + quizMatches.length) + ' hasil untuk "' + escapeHtml(state.searchQuery) + '"</h1>' +
+      '  <div class="module-toolbar"><button type="button" class="btn btn-sm" id="reset-search-btn">Tutup &amp; Reset Pencarian</button></div>' +
+      '</div>' +
+      (subMatches.length ? '<h2>Sub-Topik Materi (' + subMatches.length + ')</h2>' + subHtml : '') +
+      (quizMatches.length ? '<h2 style="margin-top:24px;">Soal Kuis (' + quizMatches.length + ')</h2>' + qHtml : '');
+
+    mainEl.querySelector('#reset-search-btn').addEventListener('click', resetSearch);
+    mainEl.querySelectorAll('[data-open-sub]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var parts = b.getAttribute('data-open-sub').split(':');
+        state.view = parts[0];
+        state.activeSub = parts[1];
+        var mod = MODULES.find(function (m) { return m.id === parts[0]; });
+        if (mod) {
+          var idx = mod.subtopics.findIndex(function (s) { return s.id === parts[1]; });
+          for (var i = 0; i < idx; i++) state.completed[mod.subtopics[i].id] = true;
+        }
+        saveState();
+        renderAll();
+        setTimeout(function () {
+          var el = document.getElementById(parts[1]);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 40);
+      });
+    });
+    mainEl.querySelectorAll('[data-open-quiz]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var num = b.getAttribute('data-open-quiz');
+        state.view = 'quiz';
+        state.quizFilter = 'all';
+        saveState();
+        renderAll();
+        setTimeout(function () {
+          var el = document.getElementById('quiz-' + num);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 40);
+      });
+    });
+  }
+
+  function resetSearch() {
+    state.searchQuery = '';
+    if (state.view === 'search') state.view = 'home';
+    var inp = document.getElementById('global-search');
+    if (inp) inp.value = '';
+    saveState();
+    renderAll();
+  }
+
+  function openLightbox(file, title, caption, triggerEl) {
+    var lb = document.getElementById('slide-lightbox');
+    if (!lb) return;
+    activeLightboxTrigger = triggerEl || null;
+    var meta = IMG_META[file] || { w: 1100, h: 582 };
+    document.getElementById('lightbox-title').textContent = title;
+    var img = document.getElementById('lightbox-img');
+    img.src = 'assets/slides/' + file;
+    img.width = meta.w;
+    img.height = meta.h;
+    img.alt = title;
+    document.getElementById('lightbox-caption').textContent = caption;
+    lb.hidden = false;
+    document.getElementById('lightbox-close').focus();
+  }
+
+  function closeLightbox() {
+    var lb = document.getElementById('slide-lightbox');
+    if (!lb || lb.hidden) return;
+    lb.hidden = true;
+    if (activeLightboxTrigger && typeof activeLightboxTrigger.focus === 'function') {
+      activeLightboxTrigger.focus();
+    }
+  }
+
+  function openDrawer() {
+    var sb = document.getElementById('sidebar');
+    var bd = document.getElementById('drawer-backdrop');
+    var btn = document.getElementById('mobile-menu-btn');
+    if (sb) sb.classList.add('is-open');
+    if (bd) bd.classList.add('is-open');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeDrawer() {
+    var sb = document.getElementById('sidebar');
+    var bd = document.getElementById('drawer-backdrop');
+    var btn = document.getElementById('mobile-menu-btn');
+    var wasOpen = sb && sb.classList.contains('is-open');
+    if (sb) sb.classList.remove('is-open');
+    if (bd) bd.classList.remove('is-open');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      if (wasOpen) btn.focus();
+    }
+  }
+
+  function renderAll() {
+    applyTheme();
+    renderSidebar();
+    var mainEl = document.getElementById('main-content');
+    if (!mainEl) return;
+
+    if (state.view === 'search') {
+      renderSearchResults(mainEl);
+    } else if (state.view === 'quiz') {
+      renderQuizLab(mainEl);
+    } else if (state.view === 'practice') {
+      renderPractice(mainEl);
+    } else if (state.view === 'home') {
+      renderHome(mainEl);
+    } else {
+      var mod = MODULES.find(function (m) { return m.id === state.view; });
+      if (mod) renderModule(mainEl, mod);
+      else renderHome(mainEl);
+    }
+
+    mainEl.querySelectorAll('[data-zoom-file]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openLightbox(
+          btn.getAttribute('data-zoom-file'),
+          btn.getAttribute('data-zoom-title'),
+          btn.getAttribute('data-zoom-caption'),
+          btn
+        );
+      });
+    });
+
+    renderMath(mainEl);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applyTheme();
+      });
+    });
+
+    var searchForm = document.getElementById('search-form');
+    var searchInput = document.getElementById('global-search');
+    if (searchInput && state.searchQuery) searchInput.value = state.searchQuery;
+    if (searchForm && searchInput) {
+      searchForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var val = searchInput.value.trim();
+        if (!val) {
+          resetSearch();
+          return;
+        }
+        state.searchQuery = val;
+        state.view = 'search';
+        saveState();
+        closeDrawer();
+        renderAll();
+      });
+    }
+
+    var resetProgressBtn = document.getElementById('reset-progress-btn');
+    if (resetProgressBtn) {
+      resetProgressBtn.addEventListener('click', function () {
+        state.completed = {};
+        state.activeSub = '';
+        state.revealedDrills = {};
+        state.revealedCases = {};
+        saveState();
+        renderAll();
+      });
+    }
+
+    var menuBtn = document.getElementById('mobile-menu-btn');
+    var bd = document.getElementById('drawer-backdrop');
+    var closeDrawerBtn = document.getElementById('close-drawer-btn');
+    if (menuBtn) menuBtn.addEventListener('click', openDrawer);
+    if (bd) bd.addEventListener('click', closeDrawer);
+    if (closeDrawerBtn) closeDrawerBtn.addEventListener('click', closeDrawer);
+
+    var lb = document.getElementById('slide-lightbox');
+    var lbClose = document.getElementById('lightbox-close');
+    if (lbClose) lbClose.addEventListener('click', closeLightbox);
+    if (lb) {
+      lb.addEventListener('click', function (e) {
+        if (e.target === lb) closeLightbox();
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeLightbox();
+        closeDrawer();
+      }
+    });
+
+    renderAll();
+  });
+
+  window.addEventListener('load', function () {
+    renderMath(document.getElementById('main-content'));
+  });
+})();
