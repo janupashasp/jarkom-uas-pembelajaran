@@ -678,6 +678,7 @@ window.JARKOM_MODULES_1 = [
     <li><strong>Self-Stopping:</strong> Jika vektor jarak hasil hitungan tidak berubah, router tidak mengirim pesan pembaruan lagi sehingga jaringan otomatis senyap saat konvergen.</li>
   </ul>
 </div>
+<div id="sim-bf-mount"></div>
 `
       },
       {
@@ -719,6 +720,15 @@ window.JARKOM_MODULES_1 = [
       <tr><td><strong>Robustness (Dampak Eror)</strong></td><td>Baik: router rusak hanya mengiklankan biaya link lokalnya; tiap router hitung tabel sendiri.</td><td>Buruk: router rusak bisa mengklaim biaya murah palsu ke mana saja (<strong>black-holing</strong>) dan merambat ke seluruh jaringan.</td></tr>
     </tbody>
   </table>
+</div>
+<div class="prose-block">
+  <h4>Ringkasan Kelebihan &amp; Kekurangan</h4>
+  <ul>
+    <li><strong>Kelebihan Dijkstra (Link-State / OSPF):</strong> Konvergensi cepat, bebas dari masalah <em>count-to-infinity</em>, dan lebih tahan eror karena tiap router menghitung tabelnya sendiri dari peta global.</li>
+    <li><strong>Kekurangan Dijkstra (Link-State / OSPF):</strong> Boros pesan (<em>flooding</em> $O(n^2)$) dan memori (wajib simpan peta seluruh jaringan), rentan <em>route oscillation</em> bila biaya bergantung trafik, serta tidak mendukung bobot negatif.</li>
+    <li><strong>Kelebihan Bellman-Ford (Distance-Vector / RIP):</strong> Sederhana, hemat memori (tidak perlu peta global), komunikasi hanya antar-tetangga langsung, dan secara algoritma umum dapat mendeteksi bobot/siklus negatif.</li>
+    <li><strong>Kekurangan Bellman-Ford (Distance-Vector / RIP):</strong> Konvergensi lambat saat kabar buruk (<em>count-to-infinity</em> meski dibantu <em>Poisoned Reverse</em>) dan kesalahan/klaim palsu satu router dapat menyebar ke seluruh jaringan (<em>black-holing</em>).</li>
+  </ul>
 </div>
 <div class="takeaway-box">
   <p class="takeaway-title">Inti Siap Ujian Modul 10</p>

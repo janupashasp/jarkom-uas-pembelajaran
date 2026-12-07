@@ -492,6 +492,10 @@ window.JARKOM_MODULES_2 = [
     </li>
     <li><strong>Implementasi pada NIC:</strong> Seluruh fungsi Link dan Physical Layer diimplementasikan sebagai gabungan hardware, software, dan firmware pada keping <strong>NIC (Network Interface Card)</strong> yang terhubung ke bus sistem CPU (PCI).</li>
   </ul>
+  <div class="warning-box-red">
+    <strong>Peringatan Prioritas UAS: Error Detection &amp; Error Correction</strong>
+    Materi detail <strong>Error Detection &amp; Error Correction</strong> (perhitungan Parity, Checksum, dan matematika pembagian polinomial CRC) kemungkinan besar <strong>tidak muncul</strong> di ujian. Cukup pahami konsep dasarnya bahwa CRC dipakai NIC untuk mendeteksi frame cacat.
+  </div>
 </div>
 `
       },
@@ -703,6 +707,10 @@ window.JARKOM_MODULES_2 = [
     </li>
     <li><strong>EVPN / VXLAN (RFC 7348):</strong> Titik ujung terowongan (<strong>VTEP</strong>) membungkus seluruh <em>frame</em> Ethernet Layer 2 di dalam segmen UDP dan datagram IP sehingga LAN virtual dapat membentang antar-pusat data lintas kota.</li>
   </ul>
+  <div class="warning-box-red">
+    <strong>Peringatan Prioritas UAS: Data Center Networking</strong>
+    Topik <strong>Data Center Networking</strong> (termasuk detail VXLAN antar-datacenter) kemungkinan besar <strong>tidak muncul</strong> di ujian. Fokuskan belajar ke <strong>VLAN 802.1Q (Trunk Port, TPID 0x8100, TCI, &amp; hitung ulang CRC)</strong>.
+  </div>
 </div>
 `
       },

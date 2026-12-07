@@ -352,6 +352,190 @@
   }
 
   // =========================================================================
+  // SIMULATOR BELLMAN-FORD: Difusi Jarak per Iterasi (Modul 10.3)
+  // =========================================================================
+  function initBellmanFordSim(mount) {
+    if (!mount) return;
+    var nodes = ['u', 'v', 'w', 'x', 'y', 'z'];
+    var pos = {
+      u: { x: 80, y: 120 },
+      v: { x: 250, y: 50 },
+      w: { x: 470, y: 50 },
+      x: { x: 250, y: 195 },
+      y: { x: 470, y: 195 },
+      z: { x: 640, y: 120 }
+    };
+
+    var graphs = {
+      quiz: {
+        label: 'Graf Modifikasi Kuis (Soal 4, 14, 19)',
+        edges: [
+          ['u', 'v', 3], ['u', 'x', 1], ['u', 'w', 6],
+          ['v', 'x', 2], ['v', 'w', 2], ['x', 'w', 4],
+          ['x', 'y', 1], ['w', 'y', 1], ['w', 'z', 5], ['y', 'z', 2]
+        ]
+      },
+      ppt: {
+        label: 'Graf Standar Slide PPT (Kurose-Ross)',
+        edges: [
+          ['u', 'v', 2], ['u', 'x', 1], ['u', 'w', 5],
+          ['v', 'x', 2], ['v', 'w', 3], ['x', 'w', 3],
+          ['x', 'y', 1], ['w', 'y', 1], ['w', 'z', 5], ['y', 'z', 2]
+        ]
+      }
+    };
+
+    var state = {
+      mode: 'quiz',
+      source: 'u',
+      step: 0
+    };
+
+    function runBellmanFord(modeKey, src) {
+      var edges = graphs[modeKey].edges;
+      var D = {};
+      var p = {};
+      var history = [];
+
+      nodes.forEach(function (n) {
+        D[n] = n === src ? 0 : Infinity;
+        p[n] = '-';
+      });
+
+      function snapshot(iter, updated, note) {
+        var row = { iter: iter, updated: updated.slice(), note: note, D: {}, p: {} };
+        nodes.forEach(function (n) {
+          row.D[n] = D[n];
+          row.p[n] = p[n];
+        });
+        history.push(row);
+      }
+
+      snapshot(0, [src], 'Inisialisasi: jarak ke simpul asal ' + src + ' = 0, simpul lainnya masih &infin;.');
+
+      for (var iter = 1; iter <= nodes.length; iter++) {
+        var prevD = {};
+        var prevP = {};
+        nodes.forEach(function (n) { prevD[n] = D[n]; prevP[n] = p[n]; });
+
+        var updated = [];
+        var changes = [];
+
+        nodes.forEach(function (target) {
+          if (target === src) return;
+          var bestD = prevD[target];
+          var bestP = prevP[target];
+
+          edges.forEach(function (e) {
+            var nb = e[0] === target ? e[1] : (e[1] === target ? e[0] : null);
+            if (!nb || prevD[nb] === Infinity) return;
+            var cand = prevD[nb] + e[2];
+            if (cand < bestD) {
+              bestD = cand;
+              bestP = nb;
+            }
+          });
+
+          if (bestD < prevD[target]) {
+            D[target] = bestD;
+            p[target] = bestP;
+            updated.push(target);
+            changes.push('D(' + target + ')=' + bestD + ' via ' + bestP);
+          }
+        });
+
+        if (updated.length === 0) {
+          snapshot(iter, [], 'Konvergen (self-stopping): tidak ada lagi jarak yang berkurang saat semua sisi dicek ulang.');
+          break;
+        } else {
+          snapshot(iter, updated, 'Maks. ' + iter + ' hop dari ' + src + ' — diperbarui: ' + changes.join(', ') + '.');
+        }
+      }
+
+      return history;
+    }
+
+    function render() {
+      var history = runBellmanFord(state.mode, state.source);
+      if (state.step >= history.length) state.step = history.length - 1;
+      var current = history[state.step];
+      var otherNodes = nodes.filter(function (n) { return n !== state.source; });
+
+      var edgesSvg = graphs[state.mode].edges.map(function (e) {
+        var a = pos[e[0]];
+        var b = pos[e[1]];
+        var inTree = (current.p[e[0]] === e[1] && current.D[e[0]] !== Infinity) ||
+                     (current.p[e[1]] === e[0] && current.D[e[1]] !== Infinity);
+        var mx = (a.x + b.x) / 2;
+        var my = (a.y + b.y) / 2 - (e[0] === 'u' && e[1] === 'w' ? 8 : 0);
+        return '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' +
+          (inTree ? 'var(--accent)' : 'var(--border-strong)') + '" stroke-width="' + (inTree ? '4' : '2') + '"/>' +
+          '<rect x="' + (mx - 10) + '" y="' + (my - 10) + '" width="20" height="18" rx="4" fill="var(--bg-page)"/>' +
+          '<text x="' + mx + '" y="' + (my + 4) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' +
+          (inTree ? 'var(--accent)' : 'var(--text-primary)') + '">' + e[2] + '</text>';
+      }).join('');
+
+      var nodesSvg = nodes.map(function (n) {
+        var pt = pos[n];
+        var isUpd = current.updated.indexOf(n) !== -1;
+        var isSrc = n === state.source;
+        var hasVal = current.D[n] !== Infinity;
+        var fill = isSrc ? 'var(--teal)' : (isUpd ? 'var(--semantic-green)' : (hasVal ? 'var(--bg-surface)' : 'var(--bg-page)'));
+        var textCol = (isSrc || isUpd) ? '#FFFFFF' : 'var(--text-primary)';
+        var dLabel = current.D[n] === Infinity ? '&infin;' : current.D[n];
+        return '<circle cx="' + pt.x + '" cy="' + pt.y + '" r="21" fill="' + fill + '" stroke="var(--navy)" stroke-width="2.5"/>' +
+          '<text x="' + pt.x + '" y="' + (pt.y + 5) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + textCol + '">' + n + '</text>' +
+          '<rect x="' + (pt.x - 22) + '" y="' + (pt.y - 43) + '" width="44" height="18" rx="4" fill="var(--bg-surface)" stroke="' +
+          (isUpd ? 'var(--semantic-green)' : 'var(--border-strong)') + '" stroke-width="1.2"/>' +
+          '<text x="' + pt.x + '" y="' + (pt.y - 30) + '" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" fill="' +
+          (isUpd ? 'var(--semantic-green)' : 'var(--text-primary)') + '">D=' + dLabel + '</text>';
+      }).join('');
+
+      var tableRows = history.slice(0, state.step + 1).map(function (row) {
+        var cells = otherNodes.map(function (n) {
+          var dVal = row.D[n] === Infinity ? '&infin;' : row.D[n] + ', ' + row.p[n];
+          var updCls = row.updated.indexOf(n) !== -1 ? ' style="font-weight:700;color:var(--semantic-green);"' : '';
+          return '<td class="mono"' + updCls + '>' + dVal + '</td>';
+        }).join('');
+        return '<tr class="' + (row.iter === state.step ? 'highlight-row' : '') + '">' +
+          '<td>' + row.iter + '</td>' + cells + '</tr>';
+      }).join('');
+
+      mount.innerHTML =
+        '<div class="sim-panel" role="region" aria-label="Simulator Algoritma Bellman-Ford">' +
+        '  <div class="sim-header">' +
+        '    <h3 class="sim-title">Simulator Bellman-Ford: Difusi Jarak per Iterasi (' + graphs[state.mode].label + ')</h3>' +
+        '  </div>' +
+        '  <div class="sim-controls">' +
+        '    <button type="button" class="btn btn-sm ' + (state.mode === 'quiz' ? 'btn-primary' : '') + '" id="bf-mode-quiz">Graf Kuis (Soal 4, 14, 19)</button>' +
+        '    <button type="button" class="btn btn-sm ' + (state.mode === 'ppt' ? 'btn-primary' : '') + '" id="bf-mode-ppt">Graf Slide PPT</button>' +
+        '    <label for="bf-src" style="font-size:0.88rem;font-weight:600;margin-left:6px;">Asal:</label>' +
+        '    <select id="bf-src" class="input-field" style="width:auto;min-width:74px;">' +
+        nodes.map(function (n) { return '<option value="' + n + '"' + (n === state.source ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
+        '    </select>' +
+        '    <button type="button" class="btn btn-sm" id="bf-prev"' + (state.step === 0 ? ' disabled' : '') + '>Iterasi Sebelumnya</button>' +
+        '    <button type="button" class="btn btn-sm btn-secondary" id="bf-next"' + (state.step >= history.length - 1 ? ' disabled' : '') + '>Iterasi Berikutnya</button>' +
+        '    <button type="button" class="btn btn-sm" id="bf-reset">Reset</button>' +
+        '  </div>' +
+        '  <div class="sim-svg-wrap"><svg viewBox="0 0 720 250" aria-label="Graf jaringan Bellman-Ford">' + edgesSvg + nodesSvg + '</svg></div>' +
+        '  <p style="margin:0 0 12px;font-size:0.94rem;"><strong>Iterasi ' + state.step + ':</strong> ' + current.note + '</p>' +
+        '  <div class="table-wrap"><table><thead><tr><th>Iterasi</th>' +
+        otherNodes.map(function (n) { return '<th>D(' + n + '), via</th>'; }).join('') +
+        '</tr></thead><tbody>' + tableRows + '</tbody></table></div>' +
+        '</div>';
+
+      mount.querySelector('#bf-mode-quiz').addEventListener('click', function () { state.mode = 'quiz'; state.step = 0; render(); });
+      mount.querySelector('#bf-mode-ppt').addEventListener('click', function () { state.mode = 'ppt'; state.step = 0; render(); });
+      mount.querySelector('#bf-src').addEventListener('change', function (e) { state.source = e.target.value; state.step = 0; render(); });
+      mount.querySelector('#bf-prev').addEventListener('click', function () { if (state.step > 0) { state.step--; render(); } });
+      mount.querySelector('#bf-next').addEventListener('click', function () { if (state.step < history.length - 1) { state.step++; render(); } });
+      mount.querySelector('#bf-reset').addEventListener('click', function () { state.step = 0; render(); });
+    }
+
+    render();
+  }
+
+  // =========================================================================
   // SIMULATOR 3B: Count-to-Infinity & Poisoned Reverse (Modul 10.4)
   // =========================================================================
   function initDvSim(mount) {
@@ -681,6 +865,7 @@
     mountAllInElement: function (container) {
       initLpmSim(container.querySelector('#sim-lpm-mount'));
       initDijkstraSim(container.querySelector('#sim-dijkstra-mount'));
+      initBellmanFordSim(container.querySelector('#sim-bf-mount'));
       initDvSim(container.querySelector('#sim-dv-mount'));
       initBgpSim(container.querySelector('#sim-bgp-mount'));
       initCrossSubnetSim(container.querySelector('#sim-cross-mount'));
