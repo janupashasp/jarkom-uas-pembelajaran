@@ -296,9 +296,9 @@
         var pt = pos[n];
         var inSet = current.Nprime.indexOf(n) !== -1;
         var isSrc = n === state.source;
-        var fill = isSrc ? 'var(--semantic-blue)' : (inSet ? 'var(--semantic-green)' : 'var(--bg-surface)');
+        var fill = isSrc ? 'var(--teal)' : (inSet ? 'var(--semantic-green)' : 'var(--bg-surface)');
         var textCol = (isSrc || inSet) ? '#FFFFFF' : 'var(--text-primary)';
-        return '<circle cx="' + pt.x + '" cy="' + pt.y + '" r="22" fill="' + fill + '" stroke="var(--text-primary)" stroke-width="2"/>' +
+        return '<circle cx="' + pt.x + '" cy="' + pt.y + '" r="22" fill="' + fill + '" stroke="var(--navy)" stroke-width="2.5"/>' +
           '<text x="' + pt.x + '" y="' + (pt.y + 5) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + textCol + '">' + n + '</text>';
       }).join('');
 
@@ -618,20 +618,20 @@
         '  <line x1="290" y1="65" x2="365" y2="65" stroke="' + ((cur.seg.indexOf('S1') !== -1 && cur.seg.indexOf('R') !== -1) ? 'var(--accent)' : 'var(--border-strong)') + '" stroke-width="' + ((cur.seg.indexOf('S1') !== -1 && cur.seg.indexOf('R') !== -1) ? '4' : '2') + '"/>' +
         '  <line x1="455" y1="65" x2="530" y2="65" stroke="' + ((cur.seg.indexOf('R') !== -1 && cur.seg.indexOf('S2') !== -1) ? 'var(--accent)' : 'var(--border-strong)') + '" stroke-width="' + ((cur.seg.indexOf('R') !== -1 && cur.seg.indexOf('S2') !== -1) ? '4' : '2') + '"/>' +
         '  <line x1="610" y1="65" x2="685" y2="65" stroke="' + ((cur.seg.indexOf('S2') !== -1 && cur.seg.indexOf('B') !== -1) ? 'var(--accent)' : 'var(--border-strong)') + '" stroke-width="' + ((cur.seg.indexOf('S2') !== -1 && cur.seg.indexOf('B') !== -1) ? '4' : '2') + '"/>' +
-        '  <rect x="15" y="32" width="80" height="66" rx="6" fill="var(--bg-surface)" stroke="var(--semantic-blue)" stroke-width="2"/>' +
+        '  <rect x="15" y="32" width="80" height="66" rx="6" fill="var(--bg-callout)" stroke="var(--teal)" stroke-width="2"/>' +
         '  <text x="55" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text-primary)">Host A</text>' +
         '  <text x="55" y="75" text-anchor="middle" font-size="10" fill="var(--text-secondary)">.1.10 | AA</text>' +
-        '  <rect x="210" y="36" width="80" height="58" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="2"/>' +
+        '  <rect x="210" y="36" width="80" height="58" rx="6" fill="var(--bg-surface)" stroke="var(--navy)" stroke-width="2"/>' +
         '  <text x="250" y="59" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text-primary)">Switch S1</text>' +
         '  <text x="250" y="77" text-anchor="middle" font-size="10" fill="var(--text-secondary)">P1 &lt;-&gt; P2</text>' +
-        '  <rect x="365" y="28" width="90" height="74" rx="6" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="2"/>' +
+        '  <rect x="365" y="28" width="90" height="74" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>' +
         '  <text x="410" y="52" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text-primary)">Router R</text>' +
         '  <text x="410" y="70" text-anchor="middle" font-size="10" fill="var(--text-secondary)">eth0:11 | eth1:22</text>' +
         '  <text x="410" y="85" text-anchor="middle" font-size="10" fill="var(--text-secondary)">.1.1 | .2.1</text>' +
-        '  <rect x="530" y="36" width="80" height="58" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="2"/>' +
+        '  <rect x="530" y="36" width="80" height="58" rx="6" fill="var(--bg-surface)" stroke="var(--navy)" stroke-width="2"/>' +
         '  <text x="570" y="59" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text-primary)">Switch S2</text>' +
         '  <text x="570" y="77" text-anchor="middle" font-size="10" fill="var(--text-secondary)">P2 &lt;-&gt; P1</text>' +
-        '  <rect x="685" y="32" width="80" height="66" rx="6" fill="var(--bg-surface)" stroke="var(--semantic-green)" stroke-width="2"/>' +
+        '  <rect x="685" y="32" width="80" height="66" rx="6" fill="var(--semantic-green-bg)" stroke="var(--semantic-green)" stroke-width="2"/>' +
         '  <text x="725" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text-primary)">Host B</text>' +
         '  <text x="725" y="75" text-anchor="middle" font-size="10" fill="var(--text-secondary)">.2.20 | BB</text>' +
         '</svg>';

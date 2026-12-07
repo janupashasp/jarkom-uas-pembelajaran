@@ -184,10 +184,16 @@
     var done = getCompletedCount();
     var total = getTotalSubtopics();
     mainEl.innerHTML =
-      '<div class="page-header">' +
-      '  <span class="module-kicker">PERSIAPAN UAS JARINGAN KOMPUTER (MODUL 08-13)</span>' +
+      '<div class="module-banner">' +
+      '  <span class="banner-kicker">MODUL PERSIAPAN UAS - S1 TEKNIK INFORMATIKA / SISTEM INFORMASI</span>' +
       '  <h1>Diktat Kebut 1/2 Malam: Paham Fundamental, Visualisasi Slide, &amp; Bedah 20 Kuis ke Uraian</h1>' +
-      '  <p class="lead-text">Materi di ruang belajar ini merangkum utuh 12 halaman Modul Ringkasan, 296 halaman slide kuliah Kurose-Ross (Modul 08 sampai 13), serta 20 soal kuis dosen. Setiap sub-topik dibuka bertahap lewat tombol konfirmasi agar kamu fokus menuntaskan satu konsep sebelum melompat ke konsep berikutnya, namun daftar isi di samping tetap bisa diklik kapan saja untuk meninjau topik tertentu.</p>' +
+      '  <p class="banner-subtitle">Merangkum utuh 12 halaman Modul Ringkasan, 296 halaman slide kuliah Kurose-Ross (Modul 08 sampai 13), gaya visualisasi modul referensi, serta 20 soal kuis dosen. Setiap sub-topik dibuka bertahap lewat tombol konfirmasi, sementara daftar isi tetap bebas diklik kapan saja.</p>' +
+      '</div>' +
+      '<div class="metric-strip">' +
+      '  <div class="metric-card"><span class="metric-label">Cakupan Materi</span><span class="metric-value">Modul 08 - 13</span><span class="metric-desc">6 modul lengkap + 65 diagram asli</span></div>' +
+      '  <div class="metric-card"><span class="metric-label">Laboratorium Kuis</span><span class="metric-value">20 Soal + Radar</span><span class="metric-desc">Bedah 3 pengecoh &amp; prediksi uraian</span></div>' +
+      '  <div class="metric-card"><span class="metric-label">Simulator Aktif</span><span class="metric-value">4 Workbench</span><span class="metric-desc">LPM, Dijkstra/DV, BGP, &amp; ARP/Switch</span></div>' +
+      '  <div class="metric-card"><span class="metric-label">Target Belajar</span><span class="metric-value">300 Menit</span><span class="metric-desc">Peta belajar intensif 1/2 malam</span></div>' +
       '</div>' +
       '<div class="home-summary-grid">' +
       '  <div class="summary-box">' +
@@ -289,11 +295,24 @@
       '<button type="button" class="btn" data-go="practice">Buka Latihan Hitungan &amp; Studi Kasus</button>' +
       '</div>';
 
+    var metricsHtml = (mod.metrics && mod.metrics.length)
+      ? '<div class="metric-strip">' + mod.metrics.map(function (mt) {
+          return '<div class="metric-card">' +
+            '<span class="metric-label">' + escapeHtml(mt.label) + '</span>' +
+            '<span class="metric-value">' + escapeHtml(mt.value) + '</span>' +
+            '<span class="metric-desc">' + escapeHtml(mt.desc) + '</span>' +
+            '</div>';
+        }).join('') + '</div>'
+      : '';
+
     mainEl.innerHTML =
-      '<div class="page-header">' +
-      '  <span class="module-kicker">' + escapeHtml(mod.code) + ' | Estimasi ' + escapeHtml(mod.duration) + '</span>' +
+      '<div class="module-banner">' +
+      '  <span class="banner-kicker">MODUL PERSIAPAN UAS | ' + escapeHtml(mod.code) + ' | ESTIMASI ' + escapeHtml(mod.duration.toUpperCase()) + '</span>' +
       '  <h1>' + escapeHtml(mod.title) + '</h1>' +
-      '  <p class="lead-text">' + escapeHtml(mod.intro) + '</p>' +
+      '  <p class="banner-subtitle">' + escapeHtml(mod.intro) + '</p>' +
+      '</div>' +
+      metricsHtml +
+      '<div class="page-header">' +
       '  <div class="module-toolbar">' +
       '    <span class="quiz-links-inline">Keterkaitan Kuis: <strong>' + escapeHtml(mod.quizRefs.join(', ')) + '</strong></span>' +
       '    <button type="button" class="btn btn-sm" id="unlock-all-mod"' + (allDoneInMod ? ' disabled' : '') + '>Buka Semua Sub-Topik Modul Ini</button>' +
@@ -424,10 +443,10 @@
       '</section>';
 
     mainEl.innerHTML =
-      '<div class="page-header">' +
-      '  <span class="module-kicker">LABORATORIUM BEDAH KUIS KE UJIAN URAIAN</span>' +
+      '<div class="module-banner">' +
+      '  <span class="banner-kicker">LABORATORIUM BEDAH KUIS KE UJIAN URAIAN</span>' +
       '  <h1>Bedah Tuntas 20 Soal Kuis, Anatomi Pengecoh, &amp; Prediksi Uraian Dosen</h1>' +
-      '  <p class="lead-text">Pilih klaster topik di bawah atau jelajahi seluruh 20 soal secara berurutan. Setiap soal dilengkapi analisis mengapa opsi salah dibuat demikian dan bagaimana soal itu bermutasi menjadi pertanyaan uraian di kertas UAS.</p>' +
+      '  <p class="banner-subtitle">Pilih klaster topik di bawah atau jelajahi seluruh 20 soal secara berurutan. Setiap soal dilengkapi analisis mengapa opsi salah dibuat demikian dan bagaimana soal itu bermutasi menjadi pertanyaan uraian di kertas UAS.</p>' +
       '</div>' +
       filterHtml +
       cardsHtml +
@@ -490,10 +509,10 @@
     }).join('');
 
     mainEl.innerHTML =
-      '<div class="page-header">' +
-      '  <span class="module-kicker">BANK LATIHAN ANALITIKAL &amp; STUDI KASUS</span>' +
+      '<div class="module-banner">' +
+      '  <span class="banner-kicker">BANK LATIHAN ANALITIKAL &amp; STUDI KASUS</span>' +
       '  <h1>Set A: Perhitungan Analitikal &amp; Set B: Studi Kasus Uraian Terpadu</h1>' +
-      '  <p class="lead-text">Uji ketelitian angka dan struktur penjelasan uraian kamu sebelum masuk ruang ujian. Seluruh perhitungan dilengkapi penurunan langkah rumus LaTeX lengkap beserta keterangan simbolnya.</p>' +
+      '  <p class="banner-subtitle">Uji ketelitian angka dan struktur penjelasan uraian kamu sebelum masuk ruang ujian. Seluruh perhitungan dilengkapi penurunan langkah rumus LaTeX lengkap beserta keterangan simbolnya.</p>' +
       '</div>' +
       '<h2>Set Latihan A: Perhitungan Analitikal (Buffer, WFQ, CIDR, &amp; CSMA/CD Backoff)</h2>' +
       analyticalHtml +

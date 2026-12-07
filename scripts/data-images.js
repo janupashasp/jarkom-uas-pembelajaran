@@ -2,27 +2,27 @@
 window.JARKOM_IMAGES = {
   "r08-router-arch.png": {
     "w": 1100,
-    "h": 283
+    "h": 271
   },
   "r09-ipv4-header.png": {
     "w": 1100,
-    "h": 283
+    "h": 220
   },
   "r10-dijkstra-graph.png": {
     "w": 1100,
-    "h": 307
+    "h": 240
   },
   "r11-ospf-bgp.png": {
     "w": 1100,
-    "h": 291
+    "h": 280
   },
   "r12-sdn-layers.png": {
     "w": 1100,
-    "h": 339
+    "h": 268
   },
   "r13-csmacd-flow.png": {
     "w": 1100,
-    "h": 218
+    "h": 225
   },
   "p08-s07-per-router.png": {
     "w": 1100,

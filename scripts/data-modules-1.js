@@ -6,6 +6,12 @@ window.JARKOM_MODULES_1 = [
     title: 'Inside a Router: Arsitektur & Mekanisme Interfaces',
     duration: '35 menit',
     quizRefs: ['Soal 1', 'Soal 9', 'Soal 15', 'Soal 20'],
+    metrics: [
+      { label: 'Data Plane Speed', value: 'Hardware (ns)', desc: 'Lookup & Switching nanodetik' },
+      { label: 'Control Plane Speed', value: 'Software (ms)', desc: 'OSPF / BGP Processor milidetik' },
+      { label: 'Lookup Speed', value: 'TCAM Memory', desc: '1 Clock Cycle O(1) Search' },
+      { label: 'Buffer Scheduling', value: 'WFQ & RED', desc: 'Mencegah Congestion & Loss' }
+    ],
     intro: 'Bayangkan sebuah router bukan sebagai kotak hitam ajaib, melainkan sebagai persimpangan jalan tol super sibuk. Agar paket data dari satu benua bisa mendarat tepat di laptop kamu tanpa macet parah, router memisahkan tegas antara otak perencana rute (Control Plane) dan otot pemindah paket (Data Plane). Di modul ini kita bedah isi dalam router dari port masuk, cara memilih port keluar lewat bit biner terpanjang, jenis lintasan penyeberangan di tengahnya, hingga aturan antrean di port keluar.',
     subtopics: [
       {
@@ -38,6 +44,27 @@ window.JARKOM_MODULES_1 = [
   <p>Dosen sangat sering menguji ketajaman pemahaman kamu soal perbedaan dua istilah inti yang terdengar mirip tetapi berbeda total dalam arsitektur jaringan: <strong>Forwarding</strong> dan <strong>Routing</strong>. Analogi paling mudah adalah perjalanan darat jarak jauh. <strong>Routing</strong> ibarat proses merencanakan keseluruhan rute perjalanan dari Jakarta ke Surabaya di atas peta sebelum berangkat, memilih kota mana saja yang harus dilewati agar total jarak dan kemacetannya paling rendah. Dalam jaringan, <em>routing</em> adalah logika skala jaringan (<em>network-wide logic</em>) yang menentukan jalur <em>end-to-end</em> dari <em>source host</em> sampai <em>destination host</em> menggunakan algoritma seperti OSPF atau BGP. Karena melibatkan koordinasi antar-router dan penyusunan tabel routing (<em>Routing Information Base / RIB</em>), fungsi ini bekerja pada lapisan perangkat lunak prosesor router (<strong>Control Plane</strong>) dalam skala waktu <strong>milidetik (ms)</strong>.</p>
   <p>Sebaliknya, <strong>Forwarding</strong> ibarat aksi lokal melewati satu simpang susun tol tertentu: ketika mobil tiba di pintu masuk persimpangan, petugas hanya melihat papan penunjuk arah untuk mengarahkan mobil ke jalur keluar yang tepat dalam hitungan detik tanpa perlu memikirkan peta seluruh Pulau Jawa. Pada router, <em>forwarding</em> adalah aksi lokal memindahkan satu paket dari <em>input link</em> ke <em>output link</em> yang sesuai berdasarkan nilai di dalam <em>header</em> paket dan salinan tabel penerusan (<em>forwarding table</em>). Agar sanggup menangani jutaan paket per detik pada kecepatan kabel optik, fungsi ini berjalan langsung di perangkat keras khusus seperti <strong>ASIC</strong> atau <strong>FPGA</strong> (<strong>Data Plane / Forwarding Plane</strong>) dalam orde waktu <strong>nanodetik (ns)</strong>.</p>
   <p>Secara historis maupun modern, terdapat dua cara mengorganisasi <em>Control Plane</em>. Pendekatan pertama adalah <em>Per-Router Control Plane</em> tradisional, di mana setiap router menjalankan proses algoritma routing sendiri dan saling bertukar informasi untuk menghitung tabel penerusannya masing-masing. Pendekatan kedua adalah <em>Software-Defined Networking (SDN) Control Plane</em>, di mana perhitungan rute dipusatkan secara logis pada <em>remote controller</em> perangkat lunak yang kemudian memasang tabel penerusan ke switch maupun router di lapangan.</p>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Bidang Fungsional</th><th>Skala Waktu</th><th>Implementasi</th><th>Tugas Utama &amp; Fungsi</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Control Plane (Routing)</strong></td>
+        <td>Milidetik (ms)</td>
+        <td>Software / Routing Processor</td>
+        <td>Menjalankan algoritma routing (Dijkstra, Bellman-Ford, OSPF, BGP), mengelola tabel routing (RIB), dan menyusun Forwarding Table.</td>
+      </tr>
+      <tr>
+        <td><strong>Data Plane (Forwarding)</strong></td>
+        <td>Nanodetik (ns)</td>
+        <td>Hardware ASIC / FPGA / Line Cards</td>
+        <td>Memindahkan paket dari input port ke output port berdasarkan instruksi Forwarding Table yang disiapkan Control Plane.</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
 `
       },
@@ -151,6 +178,11 @@ window.JARKOM_MODULES_1 = [
   </ol>
   <p>Dalam penerusan berbasis IP tradisional, rentang alamat yang dikelola router sering kali bertumpuk akibat alokasi blok hierarkis dan perpindahan pelanggan antar-ISP. Oleh sebab itu, router menggunakan algoritma <strong>Longest Prefix Matching (LPM)</strong>: ketika satu alamat IP tujuan cocok dengan lebih dari satu baris di tabel penerusan, router wajib memilih entri yang memiliki <strong>jumlah bit prefiks kecocokan terpanjang</strong> (paling spesifik). Agar pencarian LPM di antara ratusan ribu hingga sekitar satu juta rute (seperti pada seri Cisco Catalyst) tetap selesai dalam waktu konstan $O(1)$ atau satu siklus <em>clock</em> tanpa terpengaruh besarnya tabel, router modern menyimpan tabel tersebut di dalam chip memori khusus bernama <strong>TCAM (Ternary Content Addressable Memory)</strong> yang mampu membandingkan semua baris tabel secara paralel terhadap bit <code>0</code>, <code>1</code>, dan <em>wildcard</em> <code>*</code> sekaligus.</p>
   <p>Meskipun pencarian sudah cepat, antrean tetap bisa terbentuk di port masukan apabila laju <em>switching fabric</em> lebih lambat daripada gabungan laju seluruh port masuk, atau ketika beberapa paket dari port masuk berbeda ingin keluar melalui port keluaran yang sama secara bersamaan. Keadaan inilah yang memicu masalah klasik bernama <strong>Head-of-the-Line (HOL) Blocking</strong>: bayangkan paket merah di antrean terdepan port masuk paling bawah harus menunggu karena port masuk paling atas sedang mengirimkan paket merah ke port keluar yang sama. Walaupun di belakang paket merah bawah ada paket hijau yang tujuan port keluarnya sedang kosong melompong, paket hijau tersebut tidak dapat mendahului dan ikut tertahan hanya karena posisinya berada di belakang paket yang sedang terblokir.</p>
+  <div class="callout-box">
+    <span class="callout-title">Mekanisme Pencocokan Longest Prefix Matching (Contoh Konkret)</span>
+    <p>Misalkan tabel forwarding memiliki 2 entri: (1) <span class="mono">11001000 00010111 00010000 /20 -&gt; Link Interface 1</span>, dan (2) <span class="mono">11001000 00010111 00011000 /21 -&gt; Link Interface 2</span>.</p>
+    <p>Jika paket tiba dengan IP Tujuan <span class="mono">11001000 00010111 00011000 10100001</span>, alamat ini cocok dengan kedua entri sekaligus! Namun karena Entri 2 memiliki panjang prefiks kecocokan lebih panjang (21 bit dibanding 20 bit), router wajib memilih <strong>Link Interface 2</strong>.</p>
+  </div>
 </div>
 <div id="sim-lpm-mount"></div>
 `
@@ -184,6 +216,18 @@ window.JARKOM_MODULES_1 = [
   <p>Dalam evolusi desain router, terdapat tiga arsitektur <em>switching fabric</em> utama dengan kemampuan paralelisme yang makin tinggi. Arsitektur generasi pertama adalah <strong>Switching via Memory</strong>, yakni router berbentuk komputer tradisional di mana pemindahan paket dikendalikan langsung oleh CPU. Ketika paket tiba di port masukan, interupsi dikirim ke prosesor, paket disalin dari port masuk ke memori utama (RAM) melalui bus sistem, lalu disalin kembali dari RAM menuju port keluaran yang dituju. Karena setiap satu datagram harus menyeberangi bus memori sebanyak dua kali, laju transfer maksimumnya tidak pernah bisa melampaui setengah dari total <em>bandwidth</em> bus memori sistem.</p>
   <p>Arsitektur kedua adalah <strong>Switching via a Bus</strong>, di mana port masukan langsung mentransfer paket menuju memori port keluaran melalui satu <em>shared bus</em> bersama tanpa campur tangan CPU per-paket (port masukan menempelkan label internal agar hanya port keluar tujuan yang mengambil paket tersebut). Meskipun menghilangkan lintasan bolak-balik ke RAM, hanya satu paket yang diizinkan melintasi bus bersama pada satu waktu. Terjadilah persaingan penggunaan bus atau <em>bus contention</em> sehingga kecepatan router dibatasi oleh kapasitas bus tunggal tersebut (misalnya bus 32 Gbps pada router akses Cisco 5600).</p>
   <p>Arsitektur ketiga yang digunakan pada router inti berkecepatan tinggi adalah <strong>Switching via Interconnection Network</strong>, seperti matriks <strong>Crossbar $N \\times N$</strong> dan jaringan bertingkat (<em>multistage switch</em> seperti jaringan <strong>Clos</strong>). Crossbar terdiri atas $2N$ jalur horizontal dan vertikal yang saling bersilangan sehingga beberapa pasangan port masukan dan keluaran dapat berkomunikasi <strong>secara bersamaan</strong> selama port keluarannya berbeda. Untuk mengeksploitasi paralelisme secara maksimal, router skala raksasa (seperti Cisco CRS dengan 8 <em>switching planes</em> paralel berkapasitas hingga ratusan Tbps) memecah datagram IP yang panjangnya bervariasi menjadi potongan sel berukuran tetap (<em>fixed-length cells</em>) saat memasuki <em>fabric</em>, menyalurkan sel-sel tersebut lewat berbagai bidang paralel, lalu merakitnya kembali menjadi datagram utuh di port keluaran.</p>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Jenis Switching Fabric</th><th>Mekanisme Kerja</th><th>Keterbatasan Utama</th><th>Skalabilitas &amp; Penggunaan</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Via Memory</strong></td><td>Paket disalin ke RAM utama oleh CPU di bawah kendali interupsi I/O.</td><td>Laju switching dibatasi bandwidth bus memori (2 kali lintas bus per paket).</td><td>Router generasi awal / Low-end.</td></tr>
+      <tr><td><strong>Via Bus</strong></td><td>Paket ditransfer langsung dari port input ke output lewat shared bus bersama.</td><td>Hanya 1 paket bisa melintasi bus pada satu waktu (Bus Contention).</td><td>Router kapasitas menengah (misal 32 Gbps Cisco 5600).</td></tr>
+      <tr><td><strong>Via Crossbar / Multistage</strong></td><td>Matriks sakelar paralel N x N (Crossbar / Clos); pecah jadi sel tetap.</td><td>Membutuhkan penjadwalan kompleks di titik silang (cross-point) dan antisipasi HOL.</td><td>Router High-End / Core Data Center (hingga ratusan Tbps).</td></tr>
+    </tbody>
+  </table>
 </div>
 `
       },
@@ -242,6 +286,17 @@ window.JARKOM_MODULES_1 = [
     <p class="formula-legend">(di mana $R_i$ adalah porsi <em>bandwidth</em> minimum yang dijamin bagi kelas trafik ke-$i$, $w_i$ adalah bobot numerik kelas ke-$i$, $\\sum_{j} w_j$ adalah total penjumlahan bobot seluruh kelas yang sedang memiliki paket aktif di antrean, dan $R$ adalah kapasitas total tautan keluar).</p>
   </div>
   <p>Menariknya, mekanisme teknis manajemen <em>buffer</em> dan penjadwalan paket inilah yang menjadi alat utama dalam perdebatan kebijakan publik bernama <strong>Network Neutrality</strong> (netralitas internet). Secara prinsip sosial-ekonomi, netralitas jaringan menuntut agar penyedia layanan internet (ISP) memperlakukan seluruh lalu lintas data secara setara demi melindungi kebebasan berekspresi dan persaingan inovasi. Pada tahun 2015, regulator komunikasi Amerika Serikat (FCC) menetapkan tiga aturan tegas: <em>no blocking</em> (dilarang memblokir konten atau aplikasi legal), <em>no throttling</em> (dilarang memperlambat lalu lintas berdasarkan sumber konten atau layanan), dan <em>no paid prioritization</em> (dilarang membuat "jalur cepat" berbayar bagi perusahaan tertentu melalui pengaturan prioritas antrean router). Aturan tersebut sempat dicabut pada tahun 2017 sebelum akhirnya dipulihkan kembali pada tahun 2024, dengan perdebatan regulasi yang berpusat pada apakah ISP dikategorikan sebagai <em>Telecommunications Service</em> (Title II dalam UU Telekomunikasi AS yang mengikat kewajiban <em>common carrier</em> non-diskriminatif) atau sekadar <em>Information Service</em> (Title I yang bebas dari regulasi tarif dan prioritas).</p>
+  <div class="callout-box">
+    <span class="callout-title">Alur Kerja Lengkap Pemrosesan Paket di Router (Step-by-Step)</span>
+    <ol>
+      <li>Paket tiba di port input sebagai sinyal fisik dan dikonversi menjadi bit oleh Physical Layer.</li>
+      <li>Link Layer membuka header frame Ethernet untuk mengekstrak Datagram IP.</li>
+      <li>Unit Lookup membaca IP Tujuan dan melakukan pencarian paralel di memori TCAM menggunakan Longest Prefix Matching.</li>
+      <li>Router menentukan nomor Port Output tujuan dan menyalurkan paket menyeberangi Switching Fabric Crossbar.</li>
+      <li>Paket memasuki Buffer Output Port dan diatur gilirannya oleh penjadwal (seperti WFQ).</li>
+      <li>Saat mendapat giliran transmisi, Link Layer output membungkus datagram dengan header frame baru dan mengirimkannya ke media fisik berikutnya.</li>
+    </ol>
+  </div>
 </div>
 <div class="takeaway-box">
   <p class="takeaway-title">Inti Siap Ujian Modul 08</p>
@@ -257,6 +312,12 @@ window.JARKOM_MODULES_1 = [
     title: 'IPv4, IPv6, DHCP, NAT, Generalized Forwarding, & Arsitektur Internet',
     duration: '55 menit',
     quizRefs: ['Terkait LPM & Subnets', 'Fondasi Modul 11 & 13'],
+    metrics: [
+      { label: 'Panjang IP', value: '32-Bit / 128-Bit', desc: 'IPv4 (32b) vs IPv6 (128b)' },
+      { label: 'Ukuran Header', value: '20B / 40B', desc: 'Header IPv4 vs Fixed IPv6' },
+      { label: 'Mekanisme DHCP', value: '4 Langkah DORA', desc: 'Discover-Offer-Request-ACK' },
+      { label: 'Mekanisme NAT', value: '1 IP Publik', desc: 'Translasi IP Privat + Port' }
+    ],
     intro: 'Kalau Modul 08 membahas mesin penggerak di dalam router, Modul 09 membedah "surat" yang dibawa oleh mesin tersebut, yaitu Datagram IPv4 dan IPv6, cara komputer baru meminta alamat secara otomatis lewat DHCP, cara ribuan perangkat rumahan bersembunyi di balik satu IP publik melalui NAT, hingga bagaimana OpenFlow memperluas aturan penerusan ke luar batas alamat IP.',
     subtopics: [
       {
@@ -287,6 +348,28 @@ window.JARKOM_MODULES_1 = [
   </div>
   <p>Setiap bidang di dalam <em>header</em> IPv4 memiliki peran spesifik yang wajib kamu kenali untuk soal uraian. Kolom <strong>Version (4-bit)</strong> bernilai <code>4</code> agar router tahu cara menafsirkan sisa bit di belakangnya. Kolom <strong>Type of Service (8-bit)</strong> saat ini terbagi menjadi 6 bit teratas untuk penandaan kelas prioritas <strong>DiffServ</strong> (bit 0 sampai 5) dan 2 bit sisanya untuk sinyal kemacetan <strong>ECN</strong> (bit 6 sampai 7). Tiga kolom berikutnya, yakni <strong>16-bit Identifier</strong>, <strong>Flags</strong>, dan <strong>13-bit Fragment Offset</strong>, digunakan untuk memecah datagram besar menjadi fragmen kecil ketika harus melintasi tautan dengan MTU lebih kecil dan menyatukannya kembali di <em>host</em> tujuan.</p>
   <p>Kolom yang paling aktif berubah selama perjalanan adalah <strong>Time to Live / TTL (8-bit)</strong> dan <strong>Header Checksum (16-bit)</strong>. Nilai TTL menentukan batas maksimum lompatan (<em>hops</em>) agar paket tidak berputar selamanya jika terjadi <em>routing loop</em>. Setiap kali datagram melewati satu router, router tersebut mengurangi nilai TTL sebanyak 1; jika nilai TTL mencapai <code>0</code>, router membuang paket dan mengirim pesan galat <em>ICMP Time Exceeded</em> kembali ke pengirim. Karena nilai TTL berubah di tiap router, maka nilai <strong>Header Checksum</strong> yang melindungi integritas <em>header</em> IPv4 <strong>wajib dihitung ulang di setiap router</strong>. Terakhir, kolom <strong>Upper-Layer Protocol (8-bit)</strong> berfungsi sebagai penunjuk demultipleks di sisi penerima agar OS tahu apakah muatan di dalamnya harus diserahkan ke protokol lapisan atas <strong>ICMP (kode 1)</strong>, <strong>TCP (kode 6)</strong>, atau <strong>UDP (kode 17)</strong>, tepat sebelum baris 32-bit <em>Source IP Address</em> dan 32-bit <em>Destination IP Address</em>.</p>
+  <div class="callout-box">
+    <span class="callout-title">Aturan Fragmentasi &amp; Reassembly (Contoh 4000 Byte pada MTU 1500 Byte)</span>
+    <p>Jika datagram IP berukuran 4000 byte harus melintasi tautan Ethernet dengan MTU maksimum 1500 byte, router perantara memotong datagram menjadi beberapa fragmen dengan menyamakan nilai <em>Identification</em>, menyalin 20-byte header IPv4, menyetel bit <em>More Fragments (MF) = 1</em> (kecuali fragmen terakhir = 0), serta menghitung <em>Fragment Offset</em> dalam satuan blok 8 byte (misalnya muatan data 1480 byte menggeser offset sebesar $1480 / 8 = 185$). Penggabungan ulang (<strong>Reassembly</strong>) <strong>hanya</strong> dilakukan di <em>host</em> tujuan akhir agar router perantara tetap cepat.</p>
+  </div>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Nama Field Header</th><th>Ukuran</th><th>Fungsi &amp; Penjelasan Detail dalam Komunikasi</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Version</strong></td><td>4 Bit</td><td>Menentukan versi protokol IP yang digunakan (Nilai = 4 untuk IPv4).</td></tr>
+      <tr><td><strong>Header Length (IHL)</strong></td><td>4 Bit</td><td>Panjang header dalam satuan kata 32-bit (Standar = 5, artinya 5 x 4 = 20 byte).</td></tr>
+      <tr><td><strong>Type of Service (TOS)</strong></td><td>8 Bit</td><td>Membedakan kualitas layanan (6-bit DiffServ) dan sinyal kemacetan (2-bit ECN).</td></tr>
+      <tr><td><strong>Total Length</strong></td><td>16 Bit</td><td>Ukuran total datagram (Header + Payload) dalam byte. Maksimum 65.535 byte.</td></tr>
+      <tr><td><strong>ID, Flags, Offset</strong></td><td>16, 3, 13 Bit</td><td>Untuk pemotongan paket (Fragmentasi) dan penggabungan ulang (Reassembly).</td></tr>
+      <tr><td><strong>Time to Live (TTL)</strong></td><td>8 Bit</td><td>Batas jumlah hop router. Dikurangi 1 di tiap router; TTL = 0 membuang paket.</td></tr>
+      <tr><td><strong>Upper Layer Protocol</strong></td><td>8 Bit</td><td>Menunjuk protokol Layer 4 tujuan (TCP = 6, UDP = 17, ICMP = 1).</td></tr>
+      <tr><td><strong>Header Checksum</strong></td><td>16 Bit</td><td>Deteksi eror header IP. Dihitung ulang di setiap router karena TTL berubah.</td></tr>
+      <tr><td><strong>Source &amp; Dest IP</strong></td><td>Masing 32 Bit</td><td>Alamat IP asal pengirim dan alamat IP tujuan akhir paket (4 Byte).</td></tr>
+    </tbody>
+  </table>
 </div>
 `
       },
@@ -317,6 +400,10 @@ window.JARKOM_MODULES_1 = [
     <div class="formula-label">Rumus 9.2: Kapasitas Alamat IP Total &amp; Usable Host pada CIDR /x</div>
     <div class="formula-math">$$N_{\\text{total}} = 2^{32 - x} \\qquad \\text{dan} \\qquad N_{\\text{usable}} = 2^{32 - x} - 2$$</div>
     <p class="formula-legend">(di mana $x$ adalah panjang bit prefiks jaringan dalam notasi CIDR <code>/x</code>, $N_{\\text{total}}$ adalah jumlah seluruh kombinasi alamat IP di dalam blok subnet tersebut, dan $N_{\\text{usable}}$ adalah jumlah alamat IP yang benar-benar boleh dipasang ke perangkat setelah menyisihkan $1$ alamat paling awal sebagai <em>Network ID</em> dan $1$ alamat paling akhir sebagai <em>Broadcast ID</em>).</p>
+  </div>
+  <div class="callout-box">
+    <span class="callout-title">Langkah Kalkulasi Subnetting CIDR (Contoh 223.1.1.0/24)</span>
+    <p>Subnet Mask berjumlah 24 bit angka 1 (<span class="mono">255.255.255.0</span>), menyisakan bit Host sebanyak $32 - 24 = 8\\text{ bit}$. Maka total alamatnya $2^8 = 256$ alamat, dengan <strong>Network ID</strong> <span class="mono">223.1.1.0</span> (tidak bisa dipakai host), <strong>Broadcast ID</strong> <span class="mono">223.1.1.255</span> (alamat siaran seluruh host), serta alamat <strong>Usable Host</strong> mulai <span class="mono">223.1.1.1</span> sampai <span class="mono">223.1.1.254</span> (254 host).</p>
   </div>
 </div>
 <div class="table-wrap">
@@ -399,6 +486,19 @@ window.JARKOM_MODULES_1 = [
     <li><strong>DHCP ACK (Server ke Client):</strong> Server mengirimkan pengesahan final berisi alamat IP resmi, <em>subnet mask</em>, <em>default gateway</em>, dan alamat server DNS sehingga klien siap berselancar di jaringan.</li>
   </ol>
   <p>Untuk pertanyaan kedua (bagaimana jaringan mendapatkan blok IP-nya), pembagian dimulai dari badan global <strong>ICANN</strong> yang mendistribusikan blok alamat IP ke lima lembaga registri regional (<em>Regional Internet Registries / RIR</em>), yang kemudian membaginya kepada para ISP (seluruh stok blok IPv4 dari ICANN ke RIR sudah habis dialokasikan pada tahun 2011). Selanjutnya ISP memecah blok besarnya secara hierarkis, misalnya blok <code>200.23.16.0/20</code> dipecah menjadi delapan blok organisasi berukuran <code>/23</code> (Organisasi 0 sampai Organisasi 7). Berkat pembagian hierarkis ini, ISP dapat melakukan <strong>Route Aggregation</strong> (mengumumkan satu rute ringkas <code>200.23.16.0/20</code> ke seluruh Internet tanpa perlu menyiarkan delapan rute terpisah). Dan jika suatu saat Organisasi 1 (<code>200.23.18.0/23</code>) pindah ke ISP pesaing seperti <code>ISPs-R-Us</code>, ISP baru cukup mengumumkan rute spesifik <code>200.23.18.0/23</code>; mekanisme <strong>Longest Prefix Matching</strong> di semua router dunia otomatis memenangkan prefiks <code>/23</code> dibanding <code>/20</code>.</p>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Langkah Pesan DHCP</th><th>Arah Komunikasi</th><th>Alamat IP Asal &amp; Tujuan</th><th>Fungsi &amp; Isi Pesan</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>1. DHCP Discover</strong></td><td>Client -&gt; Server</td><td class="mono">Src: 0.0.0.0:68 -&gt; Dest: 255.255.255.255:67</td><td>Client menyebarkan broadcast mencari server DHCP yang aktif.</td></tr>
+      <tr><td><strong>2. DHCP Offer</strong></td><td>Server -&gt; Client</td><td class="mono">Src: IP Server:67 -&gt; Dest: 255.255.255.255:68</td><td>Server menawarkan opsi IP (misal yiaddr 223.1.2.4) dan Lease Time.</td></tr>
+      <tr><td><strong>3. DHCP Request</strong></td><td>Client -&gt; Server</td><td class="mono">Src: 0.0.0.0:68 -&gt; Dest: 255.255.255.255:67</td><td>Client mengonfirmasi memilih penawaran IP dari server tertentu.</td></tr>
+      <tr><td><strong>4. DHCP ACK</strong></td><td>Server -&gt; Client</td><td class="mono">Src: IP Server:67 -&gt; Dest: 255.255.255.255:68</td><td>Server memberi pengesahan final IP, subnet mask, gateway, dan DNS.</td></tr>
+    </tbody>
+  </table>
 </div>
 `
       },
@@ -505,6 +605,12 @@ window.JARKOM_MODULES_1 = [
     title: 'Routing Protocols: Algoritma Link-State (Dijkstra) & Distance-Vector (Bellman-Ford)',
     duration: '40 menit',
     quizRefs: ['Soal 4', 'Soal 14', 'Soal 18', 'Soal 19'],
+    metrics: [
+      { label: 'Link State (LS)', value: 'Dijkstra', desc: 'Global Topology Info O(n^2)' },
+      { label: 'Distance Vector (DV)', value: 'Bellman-Ford', desc: 'Pertukaran Vektor Tetangga' },
+      { label: 'Solusi Loop DV', value: 'Poisoned Rev.', desc: 'Mencegah Count-to-Infinity' },
+      { label: 'Kelemahan LS', value: 'Oscillation', desc: 'Ayunan Rute Berbasis Trafik' }
+    ],
     intro: 'Sekarang kita naik ke Control Plane di dalam satu jaringan: bagaimana router-router menyusun peta dan menghitung jalur termurah? Di sini ada dua mazhab besar, yaitu Link-State (Dijkstra, pegang peta utuh) dan Distance-Vector (Bellman-Ford, tanya-tanya ke tetangga). Modul ini menyertakan catatan khusus soal graf yang dimodifikasi dosen di Soal Kuis 4, 14, dan 19 agar kamu tidak salah hitung saat UAS.',
     subtopics: [
       {
@@ -515,6 +621,17 @@ window.JARKOM_MODULES_1 = [
 <div class="prose-block">
   <p>Tujuan protokol perutean adalah menemukan jalur "terbaik" (biaya terendah, tercepat, atau paling longgar) dari router sumber ke router tujuan. Untuk menghitungnya secara matematis, jaringan dimodelkan sebagai graf berbobot $G = (N, E)$, di mana $N$ adalah himpunan simpul (<em>nodes</em>) yang mewakili router dan $E$ adalah himpunan sisi (<em>links</em>) yang menghubungkan sepasang router. Setiap tautan memiliki bobot biaya $c(a, b)$ yang ditetapkan operator jaringan: nilainya bisa disetel seragam bernilai $1$ (menghitung jumlah lompatan), berbanding terbalik dengan kapasitas <em>bandwidth</em> tautan, atau berbanding lurus dengan tingkat kepadatan trafik. Jika dua simpul tidak terhubung secara langsung, biaya tautannya bernilai tak terhingga ($\\infty$).</p>
   <p>Algoritma routing diklasifikasikan sepanjang dua sumbu utama. Pada sumbu persebaran informasi, terdapat algoritma <strong>Global (Link-State)</strong> di mana setiap router memiliki peta topologi lengkap dan biaya seluruh tautan di jaringan, serta algoritma <strong>Terdesentralisasi (Distance-Vector)</strong> di mana setiap router mula-mula hanya mengetahui biaya ke tetangga langsungnya lalu bertukar perkiraan jarak secara bertahap dengan para tetangganya. Sementara pada sumbu kecepatan adaptasi, rute bisa bersifat <strong>Statis</strong> (berubah lambat, sering kali diatur manual) atau <strong>Dinamis</strong> (diperbarui cepat secara berkala maupun seketika saat ada tautan putus atau perubahan biaya).</p>
+</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Kategori Algoritma</th><th>Penjelasan Informasi Topologi</th><th>Algoritma Utama</th><th>Protokol Internet</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Global / Link State (LS)</strong></td><td>Setiap router memiliki peta topologi menyeluruh melalui broadcast Link-State Advertisements (LSA).</td><td>Dijkstra's Algorithm</td><td>OSPF, IS-IS</td></tr>
+      <tr><td><strong>Decentralized / Distance Vector (DV)</strong></td><td>Router hanya mengetahui biaya ke tetangga langsung dan bertukar vektor jarak secara bertahap.</td><td>Bellman-Ford Algorithm</td><td>RIP, EIGRP, BGP (Path-Vector)</td></tr>
+    </tbody>
+  </table>
 </div>
 `
       },
