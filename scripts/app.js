@@ -34,6 +34,12 @@
       activeSub: '',
       completed: {},
       quizFilter: 'all',
+      quizMode: 'interactive',
+      quizLayout: 'focus',
+      quizAnswers: {},
+      quizRevealed: {},
+      quizOrder: [],
+      quizFocusNum: 1,
       searchQuery: '',
       revealedCases: {},
       revealedDrills: {}
@@ -153,7 +159,7 @@
       '<ul class="nav-list">' + modItems + '</ul>' +
       '<div class="nav-group-label">Lab Ujian &amp; Latihan</div>' +
       '<ul class="nav-list">' +
-      '  <li><button type="button" class="nav-item-btn ' + (state.view === 'quiz' ? 'is-active' : '') + '" data-nav="quiz"><span>Bedah 20 Soal Kuis ke Uraian</span><span class="sub-status">20</span></button></li>' +
+      '  <li><button type="button" class="nav-item-btn ' + (state.view === 'quiz' ? 'is-active' : '') + '" data-nav="quiz"><span>Kuis Interaktif &amp; Bedah 20 Soal</span><span class="sub-status">' + Object.keys(state.quizAnswers || {}).length + '/' + QUIZZES.length + '</span></button></li>' +
       '  <li><button type="button" class="nav-item-btn ' + (state.view === 'practice' ? 'is-active' : '') + '" data-nav="practice"><span>Latihan Hitungan &amp; Studi Kasus</span><span class="sub-status">6</span></button></li>' +
       '  <li><button type="button" class="nav-item-btn ' + (state.view === 'docs' ? 'is-active' : '') + '" data-nav="docs"><span>Sumber PDF Asli (PPT &amp; Modul)</span><span class="sub-status">13</span></button></li>' +
       '</ul>';
@@ -216,9 +222,9 @@
       '    <button type="button" class="btn btn-primary" data-go="m08">Mulai dari Modul 08</button>' +
       '  </div>' +
       '  <div class="summary-box">' +
-      '    <h2>Fokus Soal Uraian &amp; Jebakan Kuis</h2>' +
-      '    <p>Di Lab Bedah 20 Kuis, setiap soal pilihan ganda dibongkar beserta 3 opsi pengecohnya, prediksi mutasi soal uraian dosen, dan contoh jawaban poin penuh.</p>' +
-      '    <button type="button" class="btn btn-secondary" data-go="quiz">Buka Lab Bedah 20 Kuis</button>' +
+      '    <h2>Kuis Interaktif &amp; Bedah 20 Soal</h2>' +
+      '    <p>Uji pemahamanmu secara langsung dengan 20 soal kuis interaktif (skor otomatis, umpan balik instan, acak soal), lalu bedah 3 opsi pengecoh dan prediksi soal uraian dosen.</p>' +
+      '    <button type="button" class="btn btn-secondary" data-go="quiz">Mulai Kuis Interaktif (20 Soal)</button>' +
       '  </div>' +
       '</div>' +
       '<h2>Peta Rencana Belajar 300 Menit (5 Jam Efektif)</h2>' +
@@ -460,59 +466,304 @@
     });
   }
 
+  function isQuizAnswerCorrect(q, key) {
+    if (!q || !key) return false;
+    var opt = q.options.find(function (o) { return o.key === key; });
+    return !!(opt && opt.correct);
+  }
+
+  function getOrderedQuizzes() {
+    if (Array.isArray(state.quizOrder) && state.quizOrder.length === QUIZZES.length) {
+      var byNum = {};
+      QUIZZES.forEach(function (q) { byNum[q.num] = q; });
+      var ordered = state.quizOrder.map(function (n) { return byNum[n]; }).filter(Boolean);
+      if (ordered.length === QUIZZES.length) return ordered;
+    }
+    return QUIZZES.slice();
+  }
+
+  function getFilteredQuizzes() {
+    var answers = state.quizAnswers || {};
+    return getOrderedQuizzes().filter(function (q) {
+      if (state.quizFilter === 'all') return true;
+      if (state.quizFilter === 'wrong-unanswered') {
+        var chosen = answers[q.num];
+        return !chosen || !isQuizAnswerCorrect(q, chosen);
+      }
+      return q.cluster === state.quizFilter;
+    });
+  }
+
+  function getQuizStats(list) {
+    var answers = state.quizAnswers || {};
+    var answered = 0;
+    var correct = 0;
+    var wrong = 0;
+    list.forEach(function (q) {
+      var chosen = answers[q.num];
+      if (chosen) {
+        answered++;
+        if (isQuizAnswerCorrect(q, chosen)) correct++;
+        else wrong++;
+      }
+    });
+    var accuracy = answered ? Math.round((correct / answered) * 100) : 0;
+    return { total: list.length, answered: answered, correct: correct, wrong: wrong, accuracy: accuracy };
+  }
+
+  function shuffleQuizOrder() {
+    var nums = QUIZZES.map(function (q) { return q.num; });
+    for (var i = nums.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = nums[i];
+      nums[i] = nums[j];
+      nums[j] = tmp;
+    }
+    state.quizOrder = nums;
+    var filtered = getFilteredQuizzes();
+    if (filtered.length) state.quizFocusNum = filtered[0].num;
+    saveState();
+  }
+
+  function buildQuizCardHtml(q, displayIndex, totalInFilter) {
+    var isReview = state.quizMode === 'review';
+    var answers = state.quizAnswers || {};
+    var revealedMap = state.quizRevealed || {};
+    var chosenKey = answers[q.num] || '';
+    var isAnswered = !!chosenKey;
+    var isCorrect = isAnswered && isQuizAnswerCorrect(q, chosenKey);
+    var showAnalysis = isReview || isAnswered || !!revealedMap[q.num];
+    var tab = activeQuizTab[q.num] || 'answer';
+
+    var panelContent = '';
+    if (tab === 'answer') {
+      panelContent = '<p><strong>Mengapa Jawaban Ini Benar:</strong> ' + escapeHtml(q.whyCorrect) + '</p>';
+    } else if (tab === 'distractors') {
+      panelContent = '<p><strong>Anatomi Jebakan Opsi Salah (Cara Dosen Membuat Pengecoh):</strong> ' + escapeHtml(q.distractors) + '</p>';
+    } else if (tab === 'essay') {
+      panelContent = '<p><strong>Prediksi Variasi Soal Uraian UAS:</strong></p><ol style="margin:6px 0 0;padding-left:20px;">' +
+        q.essayPredictions.map(function (ep) { return '<li style="margin-bottom:6px;">' + escapeHtml(ep) + '</li>'; }).join('') +
+        '</ol>';
+    } else {
+      panelContent = '<p><strong>Contoh Jawaban Uraian Poin Penuh (Standar Dosen):</strong></p><p>' + escapeHtml(q.modelAnswer) + '</p>';
+    }
+
+    var optsHtml = '';
+    if (isReview) {
+      optsHtml = q.options.map(function (o) {
+        return '<li class="quiz-option ' + (o.correct ? 'is-correct' : '') + '"><strong>' + o.key + '.</strong> ' + escapeHtml(o.text) + (o.correct ? ' <strong>[BENAR]</strong>' : '') + '</li>';
+      }).join('');
+    } else {
+      optsHtml = q.options.map(function (o) {
+        var cls = 'quiz-option-btn';
+        var tagHtml = '';
+        if (isAnswered) {
+          if (o.correct && o.key === chosenKey) {
+            cls += ' is-correct';
+            tagHtml = '<span class="quiz-option-tag">BENAR</span>';
+          } else if (o.correct) {
+            cls += ' is-correct';
+            tagHtml = '<span class="quiz-option-tag">KUNCI</span>';
+          } else if (o.key === chosenKey) {
+            cls += ' is-wrong';
+            tagHtml = '<span class="quiz-option-tag">SALAH</span>';
+          } else {
+            cls += ' is-muted';
+          }
+        }
+        return '<li>' +
+          '<button type="button" class="' + cls + '" data-qpick="' + q.num + ':' + o.key + '"' + (isAnswered ? ' disabled' : '') + '>' +
+          '  <span class="quiz-option-key">' + o.key + '</span>' +
+          '  <span class="quiz-option-text">' + escapeHtml(o.text) + '</span>' +
+          tagHtml +
+          '</button>' +
+          '</li>';
+      }).join('');
+    }
+
+    var feedbackHtml = '';
+    if (!isReview && isAnswered) {
+      var correctOpt = q.options.find(function (o) { return o.correct; });
+      feedbackHtml = '<div class="quiz-feedback-banner ' + (isCorrect ? 'is-correct' : 'is-wrong') + '" role="status">' +
+        '<span>' + (isCorrect
+          ? 'Tepat! Jawabanmu (' + escapeHtml(chosenKey) + ') benar. Pembahasan &amp; prediksi uraian sudah terbuka di bawah.'
+          : 'Belum tepat. Kamu memilih ' + escapeHtml(chosenKey) + ', sedangkan kunci benarnya adalah ' + escapeHtml(correctOpt ? correctOpt.key : '') + '. Pelajari bedah pengecoh di bawah!') + '</span>' +
+        '<button type="button" class="btn btn-sm" data-qretry="' + q.num + '">Coba Ulang Soal Ini</button>' +
+        '</div>';
+    }
+
+    var analysisHtml = showAnalysis
+      ? '<div class="quiz-tabs" role="tablist" aria-label="Analisis Soal ' + q.num + '">' +
+        '  <button type="button" class="quiz-tab-btn ' + (tab === 'answer' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="answer">1. Penjelasan Jawaban</button>' +
+        '  <button type="button" class="quiz-tab-btn ' + (tab === 'distractors' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="distractors">2. Bedah 3 Pengecoh</button>' +
+        '  <button type="button" class="quiz-tab-btn ' + (tab === 'essay' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="essay">3. Prediksi Soal Uraian</button>' +
+        '  <button type="button" class="quiz-tab-btn ' + (tab === 'model' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="model">4. Jawaban Uraian Poin Penuh</button>' +
+        '</div>' +
+        '<div class="quiz-panel">' + panelContent + '</div>'
+      : '<div class="quiz-locked-analysis">' +
+        '  <span>Pilih salah satu opsi A-D di atas untuk melihat skor dan membuka pembahasan lengkap + prediksi soal uraian.</span>' +
+        '  <button type="button" class="btn btn-sm" data-qreveal="' + q.num + '">Intip Pembahasan</button>' +
+        '</div>';
+
+    var statusBadge = '';
+    if (!isReview && isAnswered) {
+      statusBadge = isCorrect
+        ? '<span class="subtopic-badge done">[BENAR]</span>'
+        : '<span class="subtopic-badge" style="color:var(--danger);">[PERLU REVIEW]</span>';
+    }
+
+    return '<article class="quiz-card" id="quiz-' + q.num + '">' +
+      '  <div class="quiz-meta">' +
+      '    <span class="quiz-num">SOAL KUIS #' + q.num + (totalInFilter ? ' (' + (displayIndex + 1) + ' / ' + totalInFilter + ')' : '') + '</span>' +
+      '    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">' +
+      statusBadge +
+      '      <span class="subtopic-badge">' + escapeHtml(q.clusterLabel) + '</span>' +
+      '    </div>' +
+      '  </div>' +
+      '  <p class="quiz-question">' + escapeHtml(q.question) + '</p>' +
+      '  <ul class="quiz-options">' + optsHtml + '</ul>' +
+      feedbackHtml +
+      analysisHtml +
+      '</article>';
+  }
+
   function renderQuizLab(mainEl) {
+    if (!state.quizAnswers) state.quizAnswers = {};
+    if (!state.quizRevealed) state.quizRevealed = {};
+    if (!state.quizMode) state.quizMode = 'interactive';
+    if (!state.quizLayout) state.quizLayout = 'focus';
+
+    var allStats = getQuizStats(QUIZZES);
     var filters = [
       { key: 'all', label: 'Semua 20 Soal' },
-      { key: 'router-lpm', label: 'Modul 08: Router & LPM (1, 9, 15, 20)' },
-      { key: 'routing-algo', label: 'Modul 10: Dijkstra (4, 14, 18, 19)' },
-      { key: 'bgp-ospf', label: 'Modul 11: BGP & Policy (5, 6, 10, 11)' },
-      { key: 'arp-switch', label: 'Modul 13: ARP, DNS & Switch (2, 3, 7, 8, 12, 13, 16, 17)' }
+      { key: 'router-lpm', label: 'Modul 08: Router & LPM (4)' },
+      { key: 'routing-algo', label: 'Modul 10: Dijkstra (4)' },
+      { key: 'bgp-ospf', label: 'Modul 11: BGP & Policy (4)' },
+      { key: 'arp-switch', label: 'Modul 13: ARP, DNS & Switch (8)' },
+      { key: 'wrong-unanswered', label: 'Belum Benar (' + (QUIZZES.length - allStats.correct) + ')' }
     ];
 
-    var filtered = QUIZZES.filter(function (q) {
-      return state.quizFilter === 'all' || q.cluster === state.quizFilter;
-    });
+    var filtered = getFilteredQuizzes();
+    var stats = getQuizStats(filtered);
+    var isReview = state.quizMode === 'review';
+    var isFocus = !isReview && state.quizLayout === 'focus';
+    var isShuffled = Array.isArray(state.quizOrder) && state.quizOrder.length === QUIZZES.length;
+
+    var pctDone = stats.total ? Math.round((stats.answered / stats.total) * 100) : 0;
+
+    var scoreboardHtml =
+      '<div class="metric-strip">' +
+      '  <div class="metric-card"><span class="metric-label">Progres Kuis</span><span class="metric-value">' + stats.answered + ' / ' + stats.total + ' Soal</span><span class="metric-desc">' + pctDone + '% selesai pada filter aktif</span></div>' +
+      '  <div class="metric-card"><span class="metric-label">Jawaban Benar</span><span class="metric-value" style="color:var(--semantic-green);">' + stats.correct + ' Benar</span><span class="metric-desc">Tersimpan otomatis di browser</span></div>' +
+      '  <div class="metric-card"><span class="metric-label">Jawaban Salah</span><span class="metric-value" style="color:var(--danger);">' + stats.wrong + ' Salah</span><span class="metric-desc">Klik ulangi untuk latihan lagi</span></div>' +
+      '  <div class="metric-card"><span class="metric-label">Akurasi Skor</span><span class="metric-value">' + (stats.answered ? (stats.accuracy + '%') : '—') + '</span><span class="metric-desc">' + (stats.answered ? (stats.correct + ' dari ' + stats.answered + ' terjawab') : 'Belum ada soal dijawab') + '</span></div>' +
+      '</div>' +
+      '<div class="quiz-progress-track" role="progressbar" aria-valuenow="' + pctDone + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progres menjawab kuis">' +
+      '  <div class="quiz-progress-fill" style="width:' + pctDone + '%;"></div>' +
+      '</div>';
+
+    var toolbarHtml =
+      '<div class="quiz-toolbar">' +
+      '  <div class="quiz-toolbar-group" role="group" aria-label="Mode Kuis">' +
+      '    <button type="button" class="btn btn-sm ' + (!isReview ? 'btn-primary' : '') + '" data-qmode="interactive">Mode Kuis Interaktif</button>' +
+      '    <button type="button" class="btn btn-sm ' + (isReview ? 'btn-primary' : '') + '" data-qmode="review">Mode Bedah Kunci</button>' +
+      (!isReview
+        ? '<button type="button" class="btn btn-sm ' + (isFocus ? 'btn-secondary' : '') + '" data-qlayout="focus">1 Soal / Layar</button>' +
+          '<button type="button" class="btn btn-sm ' + (!isFocus ? 'btn-secondary' : '') + '" data-qlayout="list">Daftar Semua</button>'
+        : '') +
+      '  </div>' +
+      '  <div class="quiz-toolbar-group">' +
+      '    <button type="button" class="btn btn-sm" id="quiz-shuffle-btn">' + (isShuffled ? 'Acak Ulang Soal' : 'Acak Urutan Soal') + '</button>' +
+      (isShuffled ? '<button type="button" class="btn btn-sm" id="quiz-unshuffle-btn">Urutan Asli (1-20)</button>' : '') +
+      '    <button type="button" class="btn btn-sm" id="quiz-reset-btn"' + (allStats.answered === 0 && Object.keys(state.quizRevealed).length === 0 ? ' disabled' : '') + '>Reset Jawaban</button>' +
+      '  </div>' +
+      '</div>';
 
     var filterHtml = '<div class="quiz-filter-bar" role="group" aria-label="Filter klaster kuis">' +
       filters.map(function (f) {
         return '<button type="button" class="filter-chip ' + (state.quizFilter === f.key ? 'is-active' : '') + '" data-qfilter="' + f.key + '">' + escapeHtml(f.label) + '</button>';
       }).join('') + '</div>';
 
-    var cardsHtml = filtered.map(function (q) {
-      var tab = activeQuizTab[q.num] || 'answer';
-      var panelContent = '';
-      if (tab === 'answer') {
-        panelContent = '<p><strong>Mengapa Jawaban Ini Benar:</strong> ' + escapeHtml(q.whyCorrect) + '</p>';
-      } else if (tab === 'distractors') {
-        panelContent = '<p><strong>Anatomi Jebakan Opsi Salah (Cara Dosen Membuat Pengecoh):</strong> ' + escapeHtml(q.distractors) + '</p>';
-      } else if (tab === 'essay') {
-        panelContent = '<p><strong>Prediksi Variasi Soal Uraian UAS:</strong></p><ol style="margin:6px 0 0;padding-left:20px;">' +
-          q.essayPredictions.map(function (ep) { return '<li style="margin-bottom:6px;">' + escapeHtml(ep) + '</li>'; }).join('') +
-          '</ol>';
-      } else {
-        panelContent = '<p><strong>Contoh Jawaban Uraian Poin Penuh (Standar Dosen):</strong></p><p>' + escapeHtml(q.modelAnswer) + '</p>';
-      }
-
-      var optsHtml = q.options.map(function (o) {
-        return '<li class="quiz-option ' + (o.correct ? 'is-correct' : '') + '"><strong>' + o.key + '.</strong> ' + escapeHtml(o.text) + (o.correct ? ' <strong>[BENAR]</strong>' : '') + '</li>';
+    var summaryHtml = '';
+    if (!isReview && stats.total > 0 && stats.answered === stats.total) {
+      var clusters = [
+        { key: 'router-lpm', label: 'Modul 08: Router & LPM' },
+        { key: 'routing-algo', label: 'Modul 10: Dijkstra' },
+        { key: 'bgp-ospf', label: 'Modul 11: BGP & Policy' },
+        { key: 'arp-switch', label: 'Modul 13: ARP & Switch' }
+      ];
+      var breakdownHtml = clusters.map(function (cl) {
+        var cList = filtered.filter(function (q) { return q.cluster === cl.key; });
+        if (!cList.length) return '';
+        var cStats = getQuizStats(cList);
+        return '<div class="quiz-cluster-item"><strong>' + escapeHtml(cl.label) + '</strong><span>' + cStats.correct + ' / ' + cStats.total + ' benar (' + cStats.accuracy + '%)</span></div>';
       }).join('');
 
-      return '<article class="quiz-card" id="quiz-' + q.num + '">' +
-        '  <div class="quiz-meta">' +
-        '    <span class="quiz-num">SOAL KUIS #' + q.num + '</span>' +
-        '    <span class="subtopic-badge">' + escapeHtml(q.clusterLabel) + '</span>' +
+      summaryHtml =
+        '<section class="quiz-summary-card" aria-label="Ringkasan Skor Kuis">' +
+        '  <h2>Hasil Kuis Selesai: Skor ' + stats.accuracy + '% (' + stats.correct + ' / ' + stats.total + ' Benar)</h2>' +
+        '  <p style="margin:0;color:var(--text-secondary);">' +
+        (stats.wrong === 0
+          ? 'Luar biasa! Semua soal pada filter ini terjawab benar. Siap lanjut ke latihan uraian!'
+          : 'Masih ada ' + stats.wrong + ' soal yang keliru. Gunakan tombol di bawah untuk mengulang khusus soal yang salah.') +
+        '  </p>' +
+        (breakdownHtml ? '<div class="quiz-cluster-breakdown">' + breakdownHtml + '</div>' : '') +
+        '  <div class="quiz-toolbar-group">' +
+        (stats.wrong > 0 ? '<button type="button" class="btn btn-primary" id="quiz-retry-wrong-btn">Ulangi ' + stats.wrong + ' Soal yang Salah</button>' : '') +
+        '    <button type="button" class="btn" id="quiz-retry-all-btn">Ulangi Semua Soal</button>' +
+        '    <button type="button" class="btn btn-secondary" data-qmode="review">Buka Mode Bedah Kunci</button>' +
         '  </div>' +
-        '  <p class="quiz-question">' + escapeHtml(q.question) + '</p>' +
-        '  <ul class="quiz-options">' + optsHtml + '</ul>' +
-        '  <div class="quiz-tabs" role="tablist" aria-label="Analisis Soal ' + q.num + '">' +
-        '    <button type="button" class="quiz-tab-btn ' + (tab === 'answer' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="answer">1. Penjelasan Jawaban</button>' +
-        '    <button type="button" class="quiz-tab-btn ' + (tab === 'distractors' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="distractors">2. Bedah 3 Pengecoh</button>' +
-        '    <button type="button" class="quiz-tab-btn ' + (tab === 'essay' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="essay">3. Prediksi Soal Uraian</button>' +
-        '    <button type="button" class="quiz-tab-btn ' + (tab === 'model' ? 'is-active' : '') + '" data-qnum="' + q.num + '" data-qtab="model">4. Jawaban Uraian Poin Penuh</button>' +
+        '</section>';
+    }
+
+    var bodyHtml = '';
+    if (!filtered.length) {
+      bodyHtml =
+        '<div class="empty-state">' +
+        '  <p><strong>Semua 20 soal kuis sudah kamu jawab dengan benar!</strong> Kamu bisa mengulang kuis dari awal atau beralih ke filter Semua 20 Soal untuk meninjau prediksi uraian dosen.</p>' +
+        '  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">' +
+        '    <button type="button" class="btn btn-primary" data-qfilter="all">Lihat Semua 20 Soal</button>' +
+        '    <button type="button" class="btn" id="quiz-empty-reset-btn">Reset Semua Jawaban</button>' +
         '  </div>' +
-        '  <div class="quiz-panel">' + panelContent + '</div>' +
-        '</article>';
-    }).join('');
+        '</div>';
+    } else if (isFocus) {
+      var curIdx = filtered.findIndex(function (q) { return q.num === state.quizFocusNum; });
+      if (curIdx === -1) {
+        curIdx = 0;
+        state.quizFocusNum = filtered[0].num;
+      }
+      var currentQ = filtered[curIdx];
+      var navDotsHtml = '<div class="quiz-nav-grid" role="navigation" aria-label="Navigasi Nomor Soal">' +
+        filtered.map(function (q, idx) {
+          var ans = state.quizAnswers[q.num];
+          var cls = 'quiz-nav-dot';
+          if (ans) cls += isQuizAnswerCorrect(q, ans) ? ' is-correct' : ' is-wrong';
+          if (idx === curIdx) cls += ' is-current';
+          return '<button type="button" class="' + cls + '" data-qjump="' + q.num + '" aria-label="Soal #' + q.num + '"' + (idx === curIdx ? ' aria-current="step"' : '') + '>' + q.num + '</button>';
+        }).join('') +
+        '</div>';
+
+      var nextUnanswered = filtered.find(function (q, idx) { return idx > curIdx && !state.quizAnswers[q.num]; }) ||
+        filtered.find(function (q) { return !state.quizAnswers[q.num]; });
+
+      var stepFooterHtml =
+        '<div class="quiz-step-footer">' +
+        '  <div class="quiz-toolbar-group">' +
+        '    <button type="button" class="btn btn-sm" id="quiz-prev-btn"' + (curIdx === 0 ? ' disabled' : '') + '>&larr; Soal Sebelumnya</button>' +
+        '    <button type="button" class="btn btn-sm btn-primary" id="quiz-next-btn"' + (curIdx === filtered.length - 1 ? ' disabled' : '') + '>Soal Berikutnya &rarr;</button>' +
+        (nextUnanswered && nextUnanswered.num !== currentQ.num
+          ? '<button type="button" class="btn btn-sm btn-secondary" data-qjump="' + nextUnanswered.num + '">Lompat ke Belum Dijawab (#' + nextUnanswered.num + ')</button>'
+          : '') +
+        '  </div>' +
+        '  <span class="quiz-kbd-hint">Pintasan keyboard: <kbd>A</kbd>-<kbd>D</kbd> pilih jawaban, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> pindah soal</span>' +
+        '</div>';
+
+      bodyHtml = navDotsHtml + buildQuizCardHtml(currentQ, curIdx, filtered.length) + stepFooterHtml;
+    } else {
+      bodyHtml = filtered.map(function (q, idx) {
+        return buildQuizCardHtml(q, idx, filtered.length);
+      }).join('');
+    }
 
     var radarHtml = '<section style="margin-top:40px;">' +
       '<h2>Radar Soal Uraian Tambahan (Materi Slide yang Belum Muncul di 20 Kuis)</h2>' +
@@ -528,17 +779,70 @@
 
     mainEl.innerHTML =
       '<div class="module-banner">' +
-      '  <span class="banner-kicker">LABORATORIUM BEDAH KUIS KE UJIAN URAIAN</span>' +
-      '  <h1>Bedah Tuntas 20 Soal Kuis, Anatomi Pengecoh, &amp; Prediksi Uraian Dosen</h1>' +
-      '  <p class="banner-subtitle">Pilih klaster topik di bawah atau jelajahi seluruh 20 soal secara berurutan. Setiap soal dilengkapi analisis mengapa opsi salah dibuat demikian dan bagaimana soal itu bermutasi menjadi pertanyaan uraian di kertas UAS.</p>' +
+      '  <span class="banner-kicker">KUIS INTERAKTIF &amp; LABORATORIUM BEDAH URAIAN</span>' +
+      '  <h1>Kuis Interaktif 20 Soal, Anatomi Pengecoh, &amp; Prediksi Uraian Dosen</h1>' +
+      '  <p class="banner-subtitle">Jawab soal secara langsung di Mode Kuis Interaktif untuk melihat skor dan membuka pembahasan otomatis, atau beralih ke Mode Bedah Kunci untuk meninjau seluruh jawaban dan prediksi soal uraian dosen.</p>' +
       '</div>' +
+      scoreboardHtml +
+      toolbarHtml +
       filterHtml +
-      cardsHtml +
+      summaryHtml +
+      bodyHtml +
       radarHtml;
+
+    mainEl.querySelectorAll('[data-qmode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.quizMode = btn.getAttribute('data-qmode');
+        saveState();
+        renderAll();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-qlayout]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.quizLayout = btn.getAttribute('data-qlayout');
+        saveState();
+        renderAll();
+      });
+    });
 
     mainEl.querySelectorAll('[data-qfilter]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.quizFilter = btn.getAttribute('data-qfilter');
+        var nextList = getFilteredQuizzes();
+        if (nextList.length && !nextList.some(function (q) { return q.num === state.quizFocusNum; })) {
+          state.quizFocusNum = nextList[0].num;
+        }
+        saveState();
+        renderAll();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-qpick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = btn.getAttribute('data-qpick').split(':');
+        var num = Number(parts[0]);
+        var key = parts[1];
+        state.quizAnswers[num] = key;
+        saveState();
+        renderAll();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-qretry]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var num = Number(btn.getAttribute('data-qretry'));
+        delete state.quizAnswers[num];
+        delete state.quizRevealed[num];
+        saveState();
+        renderAll();
+      });
+    });
+
+    mainEl.querySelectorAll('[data-qreveal]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var num = Number(btn.getAttribute('data-qreveal'));
+        state.quizRevealed[num] = true;
         saveState();
         renderAll();
       });
@@ -551,6 +855,94 @@
         renderAll();
       });
     });
+
+    mainEl.querySelectorAll('[data-qjump]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.quizFocusNum = Number(btn.getAttribute('data-qjump'));
+        saveState();
+        renderAll();
+      });
+    });
+
+    var prevBtn = mainEl.querySelector('#quiz-prev-btn');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        var idx = filtered.findIndex(function (q) { return q.num === state.quizFocusNum; });
+        if (idx > 0) {
+          state.quizFocusNum = filtered[idx - 1].num;
+          saveState();
+          renderAll();
+        }
+      });
+    }
+
+    var nextBtn = mainEl.querySelector('#quiz-next-btn');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        var idx = filtered.findIndex(function (q) { return q.num === state.quizFocusNum; });
+        if (idx >= 0 && idx < filtered.length - 1) {
+          state.quizFocusNum = filtered[idx + 1].num;
+          saveState();
+          renderAll();
+        }
+      });
+    }
+
+    var shuffleBtn = mainEl.querySelector('#quiz-shuffle-btn');
+    if (shuffleBtn) {
+      shuffleBtn.addEventListener('click', function () {
+        shuffleQuizOrder();
+        renderAll();
+      });
+    }
+
+    var unshuffleBtn = mainEl.querySelector('#quiz-unshuffle-btn');
+    if (unshuffleBtn) {
+      unshuffleBtn.addEventListener('click', function () {
+        state.quizOrder = [];
+        var list = getFilteredQuizzes();
+        if (list.length) state.quizFocusNum = list[0].num;
+        saveState();
+        renderAll();
+      });
+    }
+
+    function resetAllQuizAnswers() {
+      state.quizAnswers = {};
+      state.quizRevealed = {};
+      if (state.quizFilter === 'wrong-unanswered') state.quizFilter = 'all';
+      var list = getFilteredQuizzes();
+      if (list.length) state.quizFocusNum = list[0].num;
+      saveState();
+      renderAll();
+    }
+
+    var resetBtn = mainEl.querySelector('#quiz-reset-btn');
+    if (resetBtn) resetBtn.addEventListener('click', resetAllQuizAnswers);
+
+    var retryAllBtn = mainEl.querySelector('#quiz-retry-all-btn');
+    if (retryAllBtn) retryAllBtn.addEventListener('click', resetAllQuizAnswers);
+
+    var emptyResetBtn = mainEl.querySelector('#quiz-empty-reset-btn');
+    if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetAllQuizAnswers);
+
+    var retryWrongBtn = mainEl.querySelector('#quiz-retry-wrong-btn');
+    if (retryWrongBtn) {
+      retryWrongBtn.addEventListener('click', function () {
+        var firstWrong = null;
+        filtered.forEach(function (q) {
+          var chosen = state.quizAnswers[q.num];
+          if (chosen && !isQuizAnswerCorrect(q, chosen)) {
+            if (!firstWrong) firstWrong = q.num;
+            delete state.quizAnswers[q.num];
+            delete state.quizRevealed[q.num];
+          }
+        });
+        if (firstWrong) state.quizFocusNum = firstWrong;
+        saveState();
+        renderAll();
+      });
+    }
   }
 
   function renderPractice(mainEl) {
@@ -738,9 +1130,10 @@
     });
     mainEl.querySelectorAll('[data-open-quiz]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var num = b.getAttribute('data-open-quiz');
+        var num = Number(b.getAttribute('data-open-quiz'));
         state.view = 'quiz';
         state.quizFilter = 'all';
+        state.quizFocusNum = num;
         saveState();
         renderAll();
         setTimeout(function () {
@@ -967,6 +1360,10 @@
         state.activeSub = '';
         state.revealedDrills = {};
         state.revealedCases = {};
+        state.quizAnswers = {};
+        state.quizRevealed = {};
+        state.quizOrder = [];
+        state.quizFocusNum = 1;
         saveState();
         renderAll();
       });
@@ -992,6 +1389,37 @@
       if (e.key === 'Escape') {
         closeLightbox();
         closeDrawer();
+        return;
+      }
+      var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var lbEl = document.getElementById('slide-lightbox');
+      if (lbEl && !lbEl.hidden) return;
+      if (state.view === 'quiz' && state.quizMode !== 'review' && state.quizLayout === 'focus') {
+        var filtered = getFilteredQuizzes();
+        if (!filtered.length) return;
+        var idx = filtered.findIndex(function (q) { return q.num === state.quizFocusNum; });
+        if (idx === -1) idx = 0;
+        if (e.key === 'ArrowRight' && idx < filtered.length - 1) {
+          e.preventDefault();
+          state.quizFocusNum = filtered[idx + 1].num;
+          saveState();
+          renderAll();
+        } else if (e.key === 'ArrowLeft' && idx > 0) {
+          e.preventDefault();
+          state.quizFocusNum = filtered[idx - 1].num;
+          saveState();
+          renderAll();
+        } else {
+          var keyMap = { 'a': 'A', 'b': 'B', 'c': 'C', 'd': 'D', '1': 'A', '2': 'B', '3': 'C', '4': 'D' };
+          var picked = keyMap[String(e.key).toLowerCase()];
+          var curQ = filtered[idx];
+          if (picked && curQ && !(state.quizAnswers && state.quizAnswers[curQ.num])) {
+            state.quizAnswers[curQ.num] = picked;
+            saveState();
+            renderAll();
+          }
+        }
       }
     });
 
