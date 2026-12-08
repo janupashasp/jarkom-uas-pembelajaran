@@ -281,5 +281,33 @@ var FLASHCARDS = [
     tag: 'Anti-Tertukar • SNMP',
     front: 'Apa perbedaan SNMP Request/Response dan SNMP Trap?',
     back: '• <strong>Request/Response:</strong> Dimulai oleh <strong>Managing Server</strong> (polling berkala) untuk membaca/mengubah nilai MIB pada agent.<br>• <strong>Trap:</strong> Dimulai oleh <strong>Managed Device (Agent)</strong> secara proaktif untuk langsung melapor ke server saat terjadi kejadian abnormal/darurat.'
+  },
+  {
+    id: 'fc-tugas1-1',
+    category: 'm09',
+    tag: 'Tugas 1 • Subnetting Cepat',
+    front: 'Bagaimana cara cepat menentukan Block Size, Alamat Jaringan, Broadcast, dan Total Host dari IP/prefix?',
+    back: '1. Tentukan oktet kritis: <strong>oktet ke-4</strong> jika <code>/25–/30</code> (sisa bit = <code>32 - prefix</code>) atau <strong>oktet ke-3</strong> jika <code>/17–/23</code> (sisa bit = <code>24 - prefix</code>).<br>2. <strong>Block Size</strong> = $2^{\\text{sisa bit}}$.<br>3. <strong>Alamat Jaringan</strong> = kelipatan Block Size $\\le$ angka IP (semua bit host = <code>0</code>).<br>4. <strong>Broadcast</strong> = Jaringan + Block Size - 1 (semua bit host = <code>1</code>).<br>5. <strong>Total Host</strong> = $2^{32 - \\text{prefix}} - 2$.'
+  },
+  {
+    id: 'fc-tugas1-2',
+    category: 'm09',
+    tag: 'Tugas 1 • Desain Subnetting',
+    front: 'Blok 192.168.100.0/24 dipakai untuk 4 LAN (25 host/LAN) + 1 kabel antar-router (R1-R2). Berapa bit yang dipinjam dan berapa prefix barunya?',
+    back: '• Butuh <strong>5 subnet</strong> (4 LAN + <strong>1 kabel R1-R2</strong>).<br>• Cari $2^n \\ge 5 \\rightarrow n = 3$ bit ($2^3 = 8$ subnet terbentuk: 5 dipakai, 3 cadangan).<br>• Prefix baru = <code>/24 + 3 = /27</code> (block size <code>32</code>).<br>• Kapasitas host = $2^5 - 2 = 30$ host/subnet (cukup untuk 25 host/LAN).'
+  },
+  {
+    id: 'fc-tugas1-3',
+    category: 'm10',
+    tag: 'Tugas 1 • Tabel Forwarding Router',
+    front: 'Bagaimana aturan mengisi kolom Next Hop dan Interface pada Tabel Forwarding R1 & R2?',
+    back: '• <strong>Subnet nempel langsung di router kita:</strong> <code>Next Hop = - (langsung)</code>, <code>Interface</code> = port tempat kabel terpasang (<em>Directly connected</em>).<br>• <strong>Subnet ada di router sebelah:</strong> <code>Interface</code> = port penghubung di router kita (<code>S0/0/0</code>), dan <code>Next Hop</code> = <strong>IP pintu router sebelah</strong> di ujung kabel itu (R1 lempar ke <code>.130</code> milik R2; R2 lempar ke <code>.129</code> milik R1).'
+  },
+  {
+    id: 'fc-tugas1-4',
+    category: 'diff',
+    tag: 'Anti-Tertukar • Nama Interface',
+    front: 'Mengapa nama interface di soal bisa berbeda (G0/0, S0/0/0, eth0)? Apakah aturannya berubah?',
+    back: 'Nama interface hanya label colokan fisik tergantung vendor/buku:<br>• <strong>Cisco:</strong> <code>G0/0</code>, <code>Fa0/0</code> (LAN), <code>S0/0/0</code> (Serial antar-router).<br>• <strong>Linux / Kurose-Ross:</strong> <code>eth0</code>, <code>eth1</code>, <code>wlan0</code>.<br>Aturannya tetap sama: <code>Interface</code> = port keluar di router kita, <code>Next Hop</code> = IP port router tetangga.'
   }
 ];
