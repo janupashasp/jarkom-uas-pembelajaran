@@ -1533,7 +1533,7 @@
         '    </div>' +
         '    <button type="button" class="btn btn-sm" id="fc-next-btn"' + (curIdx >= filtered.length - 1 ? ' disabled' : '') + '>Berikutnya &rarr;</button>' +
         '  </div>' +
-        '  <p class="fc-kbd-hint">Pintasan keyboard: <kbd>Spasi</kbd> Balik Kartu &bull; <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> Navigasi</p>' +
+        '  <p class="fc-kbd-hint">HP: Tap kartu untuk balik &bull; Geser (swipe) kiri/kanan untuk pindah kartu<br>Desktop: <kbd>Spasi</kbd> Balik Kartu &bull; <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> Navigasi</p>' +
         '</div>';
     }
 
@@ -1623,7 +1623,9 @@
 
     var fcCard = document.getElementById('fc-card');
     if (fcCard) {
+      var justSwiped = false;
       var toggleFlip = function () {
+        if (justSwiped) return;
         fcCard.classList.toggle('is-flipped');
       };
       fcCard.addEventListener('click', toggleFlip);
@@ -1633,6 +1635,51 @@
           toggleFlip();
         }
       });
+
+      var touchStartX = 0;
+      var touchStartY = 0;
+      var touchDx = 0;
+      var isHorizontalSwipe = false;
+
+      fcCard.addEventListener('touchstart', function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchDx = 0;
+        isHorizontalSwipe = false;
+        fcCard.style.transition = 'none';
+      }, { passive: true });
+
+      fcCard.addEventListener('touchmove', function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - touchStartX;
+        var dy = e.touches[0].clientY - touchStartY;
+        if (!isHorizontalSwipe && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) {
+          isHorizontalSwipe = true;
+        }
+        if (isHorizontalSwipe) {
+          touchDx = dx;
+          fcCard.style.transform = 'translateX(' + (dx * 0.45) + 'px) rotate(' + (dx * 0.02) + 'deg)';
+        }
+      }, { passive: true });
+
+      fcCard.addEventListener('touchend', function () {
+        fcCard.style.transition = '';
+        fcCard.style.transform = '';
+        if (isHorizontalSwipe && Math.abs(touchDx) > 55) {
+          justSwiped = true;
+          setTimeout(function () { justSwiped = false; }, 120);
+          if (touchDx < 0 && state.flashcardIndex < filtered.length - 1) {
+            state.flashcardIndex++;
+            saveState();
+            renderAll();
+          } else if (touchDx > 0 && state.flashcardIndex > 0) {
+            state.flashcardIndex--;
+            saveState();
+            renderAll();
+          }
+        }
+      }, { passive: true });
     }
 
     var prevBtn = document.getElementById('fc-prev-btn');
