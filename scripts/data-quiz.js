@@ -536,6 +536,68 @@ window.JARKOM_DRILLS = {
         <p><strong>Analisis Traceroute (ICMP):</strong> Pada probe untuk hop ke-1, ke-2, dan ke-3, nilai TTL datagram UDP sengaja dibuat bernilai 1, 2, dan 3 sehingga kedaluwarsa di tiap router tersebut dan memancing balasan <strong>ICMP Time Exceeded (Type 11, Code 0)</strong>. Pada hop ke-4, paket berhasil tiba di <em>host</em> tujuan akhir (atau terhenti pada perangkat tujuan); karena port UDP tujuan tidak aktif, penerima membalas <strong>ICMP Destination Port Unreachable (Type 3, Code 3)</strong> yang menjadi sinyal resmi bagi Traceroute untuk berhenti.</p>
         <p><strong>Analisis Manajemen Jaringan:</strong> Untuk mengonfigurasi 50 router serentak, protokol SNMP kurang aman karena bekerja per-perangkat dengan pesan <code>SetRequest</code> independen tanpa jaminan transaksi lintas router. Sebaliknya, pasangan <strong>NETCONF &amp; YANG</strong> memodelkan data dan memeriksa batasan konsistensi konfigurasi secara ketat dengan YANG sebelum dikirim memakai RPC XML di atas TLS, serta mendukung <strong>Atomic Commit dengan rollback otomatis</strong> sehingga konfigurasi hanya aktif jika ke-50 router berhasil menerimanya secara penuh.</p>
       `
+    },
+    {
+      id: 'tugas-1',
+      title: 'Soal Tugas 1: Subnetting CIDR, Desain 5 Subnet (/27), & Tabel Forwarding R1-R2',
+      scenario: '<strong>1. Analisis IP &amp; Subnet Mask:</strong> Tentukan alamat jaringan, alamat broadcast, jumlah bit host, dan total jumlah host dari: (a) <code>192.168.100.25/28</code>, (b) <code>172.30.10.130/30</code>, (c) <code>10.1.113.75/19</code>, (d) <code>198.133.219.250/24</code>, (e) <code>128.107.14.191/22</code>, (f) <code>172.16.104.99/27</code>, serta (g) jika netmask soal 1d diubah ke <code>255.255.255.224</code>.<br><br><strong>2. Desain Subnetting:</strong> Dari blok <code>192.168.100.0/24</code>, dibutuhkan 4 LAN (masing-masing 25 host) + 1 koneksi antar-router (R1-R2). Tentukan jumlah subnet dibutuhkan, bit subnet yang dipinjam, jumlah subnet terbentuk, maks host/subnet, dan tabel lengkap 8 subnet.<br><br><strong>3. Tabel Forwarding R1 &amp; R2:</strong> R1 (<code>G0/0=.1</code>, <code>G0/1=.33</code>, <code>S0/0/0=.129</code>) dan R2 (<code>G0/0=.65</code>, <code>G0/1=.97</code>, <code>S0/0/0=.130</code>). Susun tabel forwarding R1 &amp; R2!',
+      rubricHtml: `
+        <p><strong>1. Kunci Jawaban Analisis IP (Soal 1a-1g):</strong></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Soal</th><th>Alamat Jaringan</th><th>Broadcast</th><th>Bit Host</th><th>Total Host</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">1a (/28)</td><td class="mono">192.168.100.16</td><td class="mono">192.168.100.31</td><td class="mono">4 bit</td><td class="mono">14 host</td></tr>
+              <tr><td class="mono">1b (/30)</td><td class="mono">172.30.10.128</td><td class="mono">172.30.10.131</td><td class="mono">2 bit</td><td class="mono">2 host</td></tr>
+              <tr><td class="mono">1c (/19)</td><td class="mono">10.1.96.0</td><td class="mono">10.1.127.255</td><td class="mono">13 bit</td><td class="mono">8.190 host</td></tr>
+              <tr><td class="mono">1d (/24)</td><td class="mono">198.133.219.0</td><td class="mono">198.133.219.255</td><td class="mono">8 bit</td><td class="mono">254 host</td></tr>
+              <tr><td class="mono">1e (/22)</td><td class="mono">128.107.12.0</td><td class="mono">128.107.15.255</td><td class="mono">10 bit</td><td class="mono">1.022 host</td></tr>
+              <tr><td class="mono">1f (/27)</td><td class="mono">172.16.104.96</td><td class="mono">172.16.104.127</td><td class="mono">5 bit</td><td class="mono">30 host</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>1g (<code>198.133.219.250/24</code> -&gt; <code>/27</code>):</strong> Bit subnet = $27 - 24 = 3$ bit ($2^3 = 8$ subnet), bit host = $5$ bit ($30$ host/subnet), Alamat jaringan = <code>198.133.219.224</code>, Host pertama = <code>.225</code>, Host terakhir = <code>.254</code>, Broadcast = <code>.255</code>.</p>
+        <p><strong>2. Desain Subnetting (<code>192.168.100.0/24</code>):</strong> Butuh <strong>5 subnet</strong> (4 LAN + 1 link R1-R2) &rarr; pinjam <strong>$n = 3$ bit</strong> ($2^3 = 8$ subnet terbentuk: 5 dipakai, 3 cadangan) &rarr; prefix baru <strong><code>/27</code></strong> (block size 32), maks <strong>$2^5 - 2 = 30$ host/subnet</strong>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Subnet</th><th>Alamat Jaringan</th><th>Host Pertama</th><th>Host Terakhir</th><th>Broadcast</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">0</td><td class="mono">192.168.100.0/27</td><td class="mono">.1</td><td class="mono">.30</td><td class="mono">.31</td></tr>
+              <tr><td class="mono">1</td><td class="mono">192.168.100.32/27</td><td class="mono">.33</td><td class="mono">.62</td><td class="mono">.63</td></tr>
+              <tr><td class="mono">2</td><td class="mono">192.168.100.64/27</td><td class="mono">.65</td><td class="mono">.94</td><td class="mono">.95</td></tr>
+              <tr><td class="mono">3</td><td class="mono">192.168.100.96/27</td><td class="mono">.97</td><td class="mono">.126</td><td class="mono">.127</td></tr>
+              <tr><td class="mono">4</td><td class="mono">192.168.100.128/27</td><td class="mono">.129</td><td class="mono">.158</td><td class="mono">.159</td></tr>
+              <tr><td class="mono">5</td><td class="mono">192.168.100.160/27</td><td class="mono">.161</td><td class="mono">.190</td><td class="mono">.191</td></tr>
+              <tr><td class="mono">6</td><td class="mono">192.168.100.192/27</td><td class="mono">.193</td><td class="mono">.222</td><td class="mono">.223</td></tr>
+              <tr><td class="mono">7</td><td class="mono">192.168.100.224/27</td><td class="mono">.225</td><td class="mono">.254</td><td class="mono">.255</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>3. Tabel Forwarding R1 &amp; R2:</strong></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Router</th><th>Tujuan</th><th>Next Hop</th><th>Interface</th><th>Keterangan</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">R1</td><td class="mono">192.168.100.0/27</td><td class="mono">- (langsung)</td><td class="mono">G0/0</td><td>Directly connected</td></tr>
+              <tr><td class="mono">R1</td><td class="mono">192.168.100.32/27</td><td class="mono">- (langsung)</td><td class="mono">G0/1</td><td>Directly connected</td></tr>
+              <tr><td class="mono">R1</td><td class="mono">192.168.100.128/27</td><td class="mono">- (langsung)</td><td class="mono">S0/0/0</td><td>Directly connected</td></tr>
+              <tr><td class="mono">R1</td><td class="mono">192.168.100.64/27</td><td class="mono">192.168.100.130</td><td class="mono">S0/0/0</td><td>LAN R2 G0/0 (via R2)</td></tr>
+              <tr><td class="mono">R1</td><td class="mono">192.168.100.96/27</td><td class="mono">192.168.100.130</td><td class="mono">S0/0/0</td><td>LAN R2 G0/1 (via R2)</td></tr>
+              <tr><td class="mono">R2</td><td class="mono">192.168.100.64/27</td><td class="mono">- (langsung)</td><td class="mono">G0/0</td><td>Directly connected</td></tr>
+              <tr><td class="mono">R2</td><td class="mono">192.168.100.96/27</td><td class="mono">- (langsung)</td><td class="mono">G0/1</td><td>Directly connected</td></tr>
+              <tr><td class="mono">R2</td><td class="mono">192.168.100.128/27</td><td class="mono">- (langsung)</td><td class="mono">S0/0/0</td><td>Directly connected</td></tr>
+              <tr><td class="mono">R2</td><td class="mono">192.168.100.0/27</td><td class="mono">192.168.100.129</td><td class="mono">S0/0/0</td><td>LAN R1 G0/0 (via R1)</td></tr>
+              <tr><td class="mono">R2</td><td class="mono">192.168.100.32/27</td><td class="mono">192.168.100.129</td><td class="mono">S0/0/0</td><td>LAN R1 G0/1 (via R1)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `
     }
   ]
 };
