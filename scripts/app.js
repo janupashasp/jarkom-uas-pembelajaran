@@ -26,6 +26,127 @@
     title: 'Modul 08-13: Panduan Lengkap Integrasi UAS (PDF)'
   };
 
+  var confettiParticles = [];
+  var confettiCanvas = null;
+  var confettiRaf = 0;
+
+  function launchConfetti(originEl) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    var vw = window.innerWidth || 1024;
+    var vh = window.innerHeight || 768;
+    var ox = vw * 0.5;
+    var oy = vh * 0.35;
+    if (originEl && typeof originEl.getBoundingClientRect === 'function') {
+      var rect = originEl.getBoundingClientRect();
+      if (rect.width > 0 || rect.height > 0) {
+        ox = Math.max(40, Math.min(vw - 40, rect.left + rect.width * 0.5));
+        oy = Math.max(40, Math.min(vh - 40, rect.top + rect.height * 0.5));
+      }
+    }
+
+    if (!confettiCanvas) {
+      confettiCanvas = document.createElement('canvas');
+      confettiCanvas.id = 'confetti-canvas';
+      confettiCanvas.setAttribute('aria-hidden', 'true');
+      confettiCanvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999;';
+      document.body.appendChild(confettiCanvas);
+    }
+
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    confettiCanvas.width = Math.floor(vw * dpr);
+    confettiCanvas.height = Math.floor(vh * dpr);
+
+    var palette = ['#0E7490', '#38BDF8', '#F59E0B', '#FBBF24', '#15803D', '#4ADE80', '#2563EB'];
+    var count = 58;
+    for (var i = 0; i < count; i++) {
+      var angle = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.15;
+      var speed = 4.5 + Math.random() * 8.5;
+      confettiParticles.push({
+        x: ox + (Math.random() - 0.5) * 28,
+        y: oy + (Math.random() - 0.5) * 14,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (1.5 + Math.random() * 2.5),
+        w: 6 + Math.random() * 5,
+        h: 4 + Math.random() * 4,
+        color: palette[i % palette.length],
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.24,
+        tilt: Math.random() * Math.PI * 2,
+        vtilt: 0.1 + Math.random() * 0.14,
+        shape: i % 4 === 0 ? 'circle' : 'rect',
+        life: 0,
+        maxLife: 70 + Math.floor(Math.random() * 40)
+      });
+    }
+
+    if (!confettiRaf) {
+      var step = function () {
+        if (!confettiCanvas) {
+          confettiRaf = 0;
+          return;
+        }
+        var ctx = confettiCanvas.getContext('2d');
+        var curW = window.innerWidth || 1024;
+        var curH = window.innerHeight || 768;
+        var curDpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (confettiCanvas.width !== Math.floor(curW * curDpr) || confettiCanvas.height !== Math.floor(curH * curDpr)) {
+          confettiCanvas.width = Math.floor(curW * curDpr);
+          confettiCanvas.height = Math.floor(curH * curDpr);
+        }
+        ctx.setTransform(curDpr, 0, 0, curDpr, 0, 0);
+        ctx.clearRect(0, 0, curW, curH);
+
+        for (var k = confettiParticles.length - 1; k >= 0; k--) {
+          var p = confettiParticles[k];
+          p.life++;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.985;
+          p.vy = p.vy * 0.985 + 0.26;
+          p.rot += p.vrot;
+          p.tilt += p.vtilt;
+
+          var alpha = 1;
+          if (p.life > p.maxLife * 0.68) {
+            alpha = Math.max(0, 1 - (p.life - p.maxLife * 0.68) / (p.maxLife * 0.32));
+          }
+
+          if (p.life >= p.maxLife || p.y > curH + 40 || alpha <= 0.01) {
+            confettiParticles.splice(k, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'circle') {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.h * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.scale(1, Math.max(0.25, Math.abs(Math.cos(p.tilt))));
+            ctx.fillRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
+          }
+          ctx.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiRaf = window.requestAnimationFrame(step);
+        } else {
+          confettiRaf = 0;
+          if (confettiCanvas && confettiCanvas.parentNode) {
+            confettiCanvas.parentNode.removeChild(confettiCanvas);
+          }
+          confettiCanvas = null;
+        }
+      };
+      confettiRaf = window.requestAnimationFrame(step);
+    }
+  }
+
   function loadState() {
     var def = {
       theme: 'light',
@@ -418,6 +539,7 @@
     mainEl.querySelectorAll('[data-confirm-sub]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-confirm-sub');
+        launchConfetti(btn);
         state.completed[id] = true;
         var curIdx = mod.subtopics.findIndex(function (s) { return s.id === id; });
         var nextSub = mod.subtopics[curIdx + 1];
@@ -823,6 +945,10 @@
         var parts = btn.getAttribute('data-qpick').split(':');
         var num = Number(parts[0]);
         var key = parts[1];
+        var qObj = QUIZZES.find(function (item) { return item.num === num; });
+        if (qObj && isQuizAnswerCorrect(qObj, key)) {
+          launchConfetti(btn);
+        }
         state.quizAnswers[num] = key;
         saveState();
         renderAll();
@@ -1415,6 +1541,9 @@
           var picked = keyMap[String(e.key).toLowerCase()];
           var curQ = filtered[idx];
           if (picked && curQ && !(state.quizAnswers && state.quizAnswers[curQ.num])) {
+            if (isQuizAnswerCorrect(curQ, picked)) {
+              launchConfetti(null);
+            }
             state.quizAnswers[curQ.num] = picked;
             saveState();
             renderAll();
