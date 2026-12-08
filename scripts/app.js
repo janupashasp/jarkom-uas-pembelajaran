@@ -163,7 +163,11 @@
       quizFocusNum: 1,
       searchQuery: '',
       revealedCases: {},
-      revealedDrills: {}
+      revealedDrills: {},
+      flashcardMastered: {},
+      flashcardFilter: 'all',
+      flashcardStatus: 'all',
+      flashcardIndex: 0
     };
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -281,6 +285,7 @@
       '<div class="nav-group-label">Lab Ujian &amp; Latihan</div>' +
       '<ul class="nav-list">' +
       '  <li><button type="button" class="nav-item-btn ' + (state.view === 'quiz' ? 'is-active' : '') + '" data-nav="quiz"><span>Kuis Interaktif &amp; Bedah 20 Soal</span><span class="sub-status">' + Object.keys(state.quizAnswers || {}).length + '/' + QUIZZES.length + '</span></button></li>' +
+      '  <li><button type="button" class="nav-item-btn ' + (state.view === 'flashcard' ? 'is-active' : '') + '" data-nav="flashcard"><span>Flashcard Review (Bab &amp; Kuis)</span><span class="sub-status">' + Object.keys(state.flashcardMastered || {}).length + '/' + (FLASHCARDS.length + QUIZZES.length) + '</span></button></li>' +
       '  <li><button type="button" class="nav-item-btn ' + (state.view === 'practice' ? 'is-active' : '') + '" data-nav="practice"><span>Latihan Hitungan &amp; Studi Kasus</span><span class="sub-status">6</span></button></li>' +
       '  <li><button type="button" class="nav-item-btn ' + (state.view === 'docs' ? 'is-active' : '') + '" data-nav="docs"><span>Sumber PDF Asli (PPT &amp; Modul)</span><span class="sub-status">13</span></button></li>' +
       '</ul>';
@@ -1415,6 +1420,264 @@
     }
   }
 
+  // ======================== FLASHCARD REVIEW ========================
+  var flashcardShuffledOrder = null;
+
+  function getAllFlashcards() {
+    var quizCards = (typeof QUIZZES !== 'undefined' ? QUIZZES : []).map(function (q) {
+      var optsHtml = '<ul class="fc-quiz-opts">' + Object.keys(q.options).map(function (k) {
+        return '<li><strong>' + escapeHtml(k) + '.</strong> ' + escapeHtml(q.options[k]) + '</li>';
+      }).join('') + '</ul>';
+      return {
+        id: 'fc-quiz-' + q.num,
+        category: 'quiz',
+        tag: 'Soal Kuis #' + q.num + (q.topic ? ' • ' + q.topic : ''),
+        front: '<div class="fc-quiz-q">' + escapeHtml(q.question) + '</div>' + optsHtml,
+        back: '<div class="fc-quiz-ans">Jawaban Benar: <strong>' + escapeHtml(q.answer) + '. ' + escapeHtml(q.options[q.answer] || '') + '</strong></div>' +
+          '<div class="fc-quiz-exp">' + (q.explanation || '') + '</div>'
+      };
+    });
+    return (typeof FLASHCARDS !== 'undefined' ? FLASHCARDS : []).concat(quizCards);
+  }
+
+  function renderFlashcards(mainEl) {
+    if (!state.flashcardMastered) state.flashcardMastered = {};
+    var allCards = getAllFlashcards();
+    var totalMastered = allCards.filter(function (c) { return !!state.flashcardMastered[c.id]; }).length;
+
+    var catFilter = state.flashcardFilter || 'all';
+    var statusFilter = state.flashcardStatus || 'all';
+
+    var filtered = allCards.filter(function (c) {
+      var catOk = catFilter === 'all' || c.category === catFilter;
+      var isMastered = !!state.flashcardMastered[c.id];
+      var statusOk = statusFilter === 'all' ||
+        (statusFilter === 'mastered' && isMastered) ||
+        (statusFilter === 'unmastered' && !isMastered);
+      return catOk && statusOk;
+    });
+
+    if (flashcardShuffledOrder && flashcardShuffledOrder.length > 0) {
+      var orderMap = {};
+      flashcardShuffledOrder.forEach(function (id, idx) { orderMap[id] = idx; });
+      filtered.sort(function (a, b) {
+        var ia = orderMap[a.id] !== undefined ? orderMap[a.id] : 9999;
+        var ib = orderMap[b.id] !== undefined ? orderMap[b.id] : 9999;
+        return ia - ib;
+      });
+    }
+
+    var curIdx = state.flashcardIndex || 0;
+    if (curIdx >= filtered.length) curIdx = 0;
+    if (curIdx < 0) curIdx = 0;
+    state.flashcardIndex = curIdx;
+
+    var card = filtered[curIdx] || null;
+    var pct = allCards.length > 0 ? Math.round((totalMastered / allCards.length) * 100) : 0;
+
+    var categories = [
+      { id: 'all', label: 'Semua (' + allCards.length + ')' },
+      { id: 'm08', label: 'Modul 08' },
+      { id: 'm09', label: 'Modul 09' },
+      { id: 'm10', label: 'Modul 10' },
+      { id: 'm11', label: 'Modul 11' },
+      { id: 'm12', label: 'Modul 12' },
+      { id: 'm13', label: 'Modul 13' },
+      { id: 'diff', label: 'Anti-Tertukar' },
+      { id: 'quiz', label: 'Soal Kuis (20)' }
+    ];
+
+    var catButtonsHtml = categories.map(function (cat) {
+      return '<button type="button" class="btn btn-sm ' + (catFilter === cat.id ? 'btn-primary' : '') + '" data-fc-cat="' + cat.id + '">' + escapeHtml(cat.label) + '</button>';
+    }).join('');
+
+    var cardHtml = '';
+    if (!card) {
+      cardHtml =
+        '<div class="fc-empty-state">' +
+        '  <h3>Semua kartu di filter ini sudah selesai!</h3>' +
+        '  <p>Tidak ada kartu yang cocok dengan filter status saat ini. Ubah filter atau reset progres untuk mengulang.</p>' +
+        '  <button type="button" class="btn btn-primary" id="fc-show-all-btn">Tampilkan Semua Kartu</button>' +
+        '</div>';
+    } else {
+      var isCardMastered = !!state.flashcardMastered[card.id];
+      cardHtml =
+        '<div class="fc-stage">' +
+        '  <div class="fc-card-meta-row">' +
+        '    <span class="fc-counter">Kartu ' + (curIdx + 1) + ' dari ' + filtered.length + '</span>' +
+        '    <span class="fc-status-badge ' + (isCardMastered ? 'is-mastered' : '') + '">' + (isCardMastered ? 'Sudah Paham' : 'Perlu Review') + '</span>' +
+        '  </div>' +
+        '  <div class="fc-card" id="fc-card" tabindex="0" role="button" aria-label="Klik untuk membalik kartu flashcard">' +
+        '    <div class="fc-card-inner">' +
+        '      <div class="fc-face fc-front">' +
+        '        <div class="fc-face-header">' +
+        '          <span class="fc-tag">' + escapeHtml(card.tag) + '</span>' +
+        '          <span class="fc-hint">Klik / Spasi untuk lihat jawaban</span>' +
+        '        </div>' +
+        '        <div class="fc-body">' + card.front + '</div>' +
+        '      </div>' +
+        '      <div class="fc-face fc-back">' +
+        '        <div class="fc-face-header">' +
+        '          <span class="fc-tag">' + escapeHtml(card.tag) + ' • Jawaban</span>' +
+        '          <span class="fc-hint">Klik / Spasi untuk kembali</span>' +
+        '        </div>' +
+        '        <div class="fc-body">' + card.back + '</div>' +
+        '      </div>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="fc-controls-row">' +
+        '    <button type="button" class="btn btn-sm" id="fc-prev-btn"' + (curIdx === 0 ? ' disabled' : '') + '>&larr; Sebelumnya</button>' +
+        '    <div class="fc-assess-group">' +
+        '      <button type="button" class="btn btn-sm fc-btn-unmaster" id="fc-unmaster-btn">Belum Paham (Ulangi)</button>' +
+        '      <button type="button" class="btn btn-sm btn-primary fc-btn-master" id="fc-master-btn">Sudah Paham &check;</button>' +
+        '    </div>' +
+        '    <button type="button" class="btn btn-sm" id="fc-next-btn"' + (curIdx >= filtered.length - 1 ? ' disabled' : '') + '>Berikutnya &rarr;</button>' +
+        '  </div>' +
+        '  <p class="fc-kbd-hint">Pintasan keyboard: <kbd>Spasi</kbd> Balik Kartu &bull; <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> Navigasi</p>' +
+        '</div>';
+    }
+
+    mainEl.innerHTML =
+      '<section class="fc-page">' +
+      '  <div class="fc-header-box">' +
+      '    <div>' +
+      '      <span class="eyebrow">Mode Review Aktif &bull; Semua Bab, Algoritma, &amp; Kuis</span>' +
+      '      <h1 class="page-title" style="margin-top:0.25rem;">Flashcard Review UAS Jarkom</h1>' +
+      '      <p class="lead-text">Uji pemahaman konsep, bedakan istilah yang sering tertukar, kuasai algoritma routing, dan latih 20 soal kuis beserta jawabannya.</p>' +
+      '    </div>' +
+      '    <div class="fc-progress-box">' +
+      '      <div class="fc-progress-label"><span>Penguasaan Total</span><strong>' + totalMastered + ' / ' + allCards.length + ' (' + pct + '%)</strong></div>' +
+      '      <div class="fc-progress-track"><div class="fc-progress-fill" style="width:' + pct + '%;"></div></div>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="fc-toolbar">' +
+      '    <div class="fc-filter-group">' + catButtonsHtml + '</div>' +
+      '    <div class="fc-action-group">' +
+      '      <select id="fc-status-select" class="input-field fc-select" aria-label="Filter status penguasaan">' +
+      '        <option value="all"' + (statusFilter === 'all' ? ' selected' : '') + '>Semua Status</option>' +
+      '        <option value="unmastered"' + (statusFilter === 'unmastered' ? ' selected' : '') + '>Belum Paham</option>' +
+      '        <option value="mastered"' + (statusFilter === 'mastered' ? ' selected' : '') + '>Sudah Paham</option>' +
+      '      </select>' +
+      '      <button type="button" class="btn btn-sm btn-secondary" id="fc-shuffle-btn">Acak Kartu</button>' +
+      '      <button type="button" class="btn btn-sm" id="fc-reset-btn">Reset</button>' +
+      '    </div>' +
+      '  </div>' +
+      cardHtml +
+      '</section>';
+
+    mainEl.querySelectorAll('[data-fc-cat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.flashcardFilter = btn.getAttribute('data-fc-cat');
+        state.flashcardIndex = 0;
+        saveState();
+        renderAll();
+      });
+    });
+
+    var statusSelect = document.getElementById('fc-status-select');
+    if (statusSelect) {
+      statusSelect.addEventListener('change', function () {
+        state.flashcardStatus = statusSelect.value;
+        state.flashcardIndex = 0;
+        saveState();
+        renderAll();
+      });
+    }
+
+    var shuffleBtn = document.getElementById('fc-shuffle-btn');
+    if (shuffleBtn) {
+      shuffleBtn.addEventListener('click', function () {
+        var ids = allCards.map(function (c) { return c.id; });
+        for (var i = ids.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+        }
+        flashcardShuffledOrder = ids;
+        state.flashcardIndex = 0;
+        saveState();
+        renderAll();
+      });
+    }
+
+    var resetBtn = document.getElementById('fc-reset-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        state.flashcardMastered = {};
+        state.flashcardIndex = 0;
+        flashcardShuffledOrder = null;
+        saveState();
+        renderAll();
+      });
+    }
+
+    var showAllBtn = document.getElementById('fc-show-all-btn');
+    if (showAllBtn) {
+      showAllBtn.addEventListener('click', function () {
+        state.flashcardStatus = 'all';
+        state.flashcardFilter = 'all';
+        state.flashcardIndex = 0;
+        saveState();
+        renderAll();
+      });
+    }
+
+    var fcCard = document.getElementById('fc-card');
+    if (fcCard) {
+      var toggleFlip = function () {
+        fcCard.classList.toggle('is-flipped');
+      };
+      fcCard.addEventListener('click', toggleFlip);
+      fcCard.addEventListener('keydown', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          toggleFlip();
+        }
+      });
+    }
+
+    var prevBtn = document.getElementById('fc-prev-btn');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        if (state.flashcardIndex > 0) {
+          state.flashcardIndex--;
+          saveState();
+          renderAll();
+        }
+      });
+    }
+
+    var nextBtn = document.getElementById('fc-next-btn');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        if (state.flashcardIndex < filtered.length - 1) {
+          state.flashcardIndex++;
+          saveState();
+          renderAll();
+        }
+      });
+    }
+
+    var masterBtn = document.getElementById('fc-master-btn');
+    if (masterBtn && card) {
+      masterBtn.addEventListener('click', function () {
+        state.flashcardMastered[card.id] = true;
+        if (state.flashcardIndex < filtered.length - 1) state.flashcardIndex++;
+        saveState();
+        renderAll();
+      });
+    }
+
+    var unmasterBtn = document.getElementById('fc-unmaster-btn');
+    if (unmasterBtn && card) {
+      unmasterBtn.addEventListener('click', function () {
+        delete state.flashcardMastered[card.id];
+        if (state.flashcardIndex < filtered.length - 1) state.flashcardIndex++;
+        saveState();
+        renderAll();
+      });
+    }
+  }
+
   function renderAll() {
     applyTheme();
     renderSidebar();
@@ -1425,6 +1688,8 @@
       renderSearchResults(mainEl);
     } else if (state.view === 'quiz') {
       renderQuizLab(mainEl);
+    } else if (state.view === 'flashcard') {
+      renderFlashcards(mainEl);
     } else if (state.view === 'practice') {
       renderPractice(mainEl);
     } else if (state.view === 'docs') {
